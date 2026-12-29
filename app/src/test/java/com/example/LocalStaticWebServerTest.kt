@@ -40,4 +40,13 @@ class LocalStaticWebServerTest {
         assertEquals("host", params["to"])
         assertEquals("K7M4P9", LocalStaticWebServer.normalizeRoomCode(params["room"].orEmpty()))
     }
+
+    @Test
+    fun normalizeConnectionMode_acceptsDirectAndDefaultsToWebRtc() {
+        assertEquals("direct", LocalStaticWebServer.normalizeConnectionMode("direct"))
+        assertEquals("direct", LocalStaticWebServer.normalizeConnectionMode("IP"))
+        assertEquals("webrtc", LocalStaticWebServer.normalizeConnectionMode("webrtc"))
+        assertEquals("webrtc", LocalStaticWebServer.normalizeConnectionMode(null))
+        assertEquals("webrtc", LocalStaticWebServer.normalizeConnectionMode("unknown"))
+    }
 }

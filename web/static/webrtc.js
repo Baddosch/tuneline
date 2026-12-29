@@ -95,17 +95,129 @@
       .slice(0, 12);
   }
 
+  const activeSignalControllers = new Set();
+
+  function abortAllActiveSignaling() {
+    for (const ctrl of Array.from(activeSignalControllers)) {
+      try { ctrl.abort(); } catch (_) {}
+      activeSignalControllers.delete(ctrl);
+    }
+  }
+
+  function hasNativeSignalingBridge() {
+    const h = root.TuneLineHost;
+    return !!(
+      h &&
+      typeof h.createLocalRoom === "function" &&
+      typeof h.closeLocalRoom === "function" &&
+      typeof h.sendLocalSignal === "function" &&
+      typeof h.pollLocalSignals === "function"
+    );
+  }
+
   async function signalFetch(url, options = {}, timeoutMs = 4500) {
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
-    try {
-      const res = await fetch(url, Object.assign({ cache: "no-store" }, options, ctrl ? { signal: ctrl.signal } : {}));
+    if (ctrl) activeSignalControllers.add(ctrl);
+    let timer = null;
+    let settled = false;
+
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        if (ctrl) {
+          try { ctrl.abort(); } catch (_) {}
+        }
+        const err = new Error("Lokaler Signaling-Server antwortet nicht (Zeitüberschreitung).");
+        err.name = "TimeoutError";
+        reject(err);
+      }, timeoutMs);
+    });
+
+    const workPromise = (async () => {
+      const res = await fetch(
+        url,
+        Object.assign({ cache: "no-store" }, options, ctrl ? { signal: ctrl.signal } : {})
+      );
       let data = null;
       try { data = await res.json(); } catch (_) {}
+      settled = true;
       return { ok: res.ok, status: res.status, data };
+    })();
+
+    try {
+      return await Promise.race([workPromise, timeoutPromise]);
     } finally {
+      settled = true;
       if (timer) clearTimeout(timer);
+      if (ctrl) activeSignalControllers.delete(ctrl);
     }
+  }
+
+  async function localSignalCreate(code) {
+    if (hasNativeSignalingBridge()) {
+      try {
+        const created = String(root.TuneLineHost.createLocalRoom(code) || "").trim();
+        if (created) return { ok: true, status: 200, data: { ok: true, room: created } };
+      } catch (_) {}
+    }
+    return signalFetch(
+      `./__tuneline_signal?action=create&room=${encodeURIComponent(code)}`,
+      { method: "POST" },
+      4000
+    );
+  }
+
+  function localSignalClose(code) {
+    if (!code) return;
+    if (hasNativeSignalingBridge()) {
+      try {
+        root.TuneLineHost.closeLocalRoom(code);
+        return;
+      } catch (_) {}
+    }
+    signalFetch(
+      `./__tuneline_signal?action=close&room=${encodeURIComponent(code)}`,
+      { method: "POST" },
+      2000
+    ).catch(() => {});
+  }
+
+  async function localSignalSend(code, toPeer, msgObj) {
+    const raw = JSON.stringify(msgObj);
+    if (hasNativeSignalingBridge()) {
+      try {
+        const ok = !!root.TuneLineHost.sendLocalSignal(code, toPeer, raw);
+        return { ok, status: ok ? 200 : 404, data: { ok } };
+      } catch (_) {}
+    }
+    return signalFetch(
+      `./__tuneline_signal?action=send&room=${encodeURIComponent(code)}&to=${encodeURIComponent(toPeer)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: raw
+      },
+      4000
+    );
+  }
+
+  async function localSignalPoll(code, peer) {
+    if (hasNativeSignalingBridge()) {
+      try {
+        const raw = String(root.TuneLineHost.pollLocalSignals(code, peer) || "");
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && parsed.notFound) {
+          return { ok: false, status: 404, data: parsed };
+        }
+        return { ok: !!(parsed && parsed.ok), status: 200, data: parsed };
+      } catch (_) {}
+    }
+    return signalFetch(
+      `./__tuneline_signal?action=poll&room=${encodeURIComponent(code)}&peer=${encodeURIComponent(peer)}`,
+      { method: "GET" },
+      4000
+    );
   }
 
   function randomClientId() {
@@ -117,6 +229,7 @@
       this.gameEngine = gameEngine;
       this.audioController = audioController;
       this.useLocalSignaling = !!callbacks.useLocalSignaling;
+      this.connectionMode = callbacks.connectionMode === "direct" ? "direct" : "webrtc";
       this.onRoomReady = callbacks.onRoomReady || (() => {});
       this.onStatusChange = callbacks.onStatusChange || (() => {});
       this.onProgress = callbacks.onProgress || (() => {});
@@ -128,6 +241,7 @@
       this.localPeers = new Map(); // clientId -> { pc, pendingIce, remoteReady }
       this.localPollTimer = null;
       this.localSubscribers = new Set(); // { getPlayerId, onState, onStatus }
+      this.localNotifyQueued = false;
       this.destroyed = false;
     }
 
@@ -144,40 +258,43 @@
 
     async _startLocalSignaling(preferredRoomCode) {
       const code = normalizeRoomCode(preferredRoomCode) || generateRoomCode(6);
-      this.onProgress("Starte lokalen WebRTC-Raum…");
-
-      const res = await signalFetch(
-        `./__tuneline_signal?action=create&room=${encodeURIComponent(code)}`,
-        { method: "POST" },
-        4000
+      this.onProgress(
+        this.connectionMode === "direct"
+          ? "Starte direkten WLAN-IP-Raum…"
+          : "Starte lokalen WebRTC-Raum…"
       );
+
+      const res = await localSignalCreate(code);
       if (this.destroyed) return null;
       if (!res.ok || !res.data || !res.data.ok) {
-        const err = new Error("Lokaler WebRTC-Signaling-Server antwortet nicht.");
+        const err = new Error(
+          this.connectionMode === "direct"
+            ? "Lokaler IP-Server antwortet nicht."
+            : "Lokaler WebRTC-Signaling-Server antwortet nicht."
+        );
         this.onStatusChange({ status: "error", connectedPeers: 0, roomCode: null });
         this.onError(err);
         throw err;
       }
 
       this.roomCode = code;
-      this._scheduleLocalPoll(50);
+      this._scheduleLocalPoll(40);
       this.onStatusChange({ status: "online", connectedPeers: 0, roomCode: code });
       this.onRoomReady(code);
       return code;
     }
 
-    _scheduleLocalPoll(delayMs = 320) {
+    _scheduleLocalPoll(delayMs = null) {
       if (this.destroyed || !this.roomCode) return;
+      const effectiveDelay = delayMs != null
+        ? delayMs
+        : (hasNativeSignalingBridge() || this.connectionMode === "direct" ? 180 : 320);
       if (this.localPollTimer) clearTimeout(this.localPollTimer);
       this.localPollTimer = setTimeout(async () => {
         this.localPollTimer = null;
         if (this.destroyed || !this.roomCode) return;
         try {
-          const res = await signalFetch(
-            `./__tuneline_signal?action=poll&room=${encodeURIComponent(this.roomCode)}&peer=host`,
-            { method: "GET" },
-            4000
-          );
+          const res = await localSignalPoll(this.roomCode, "host");
           if (this.destroyed) return;
           if (res.ok && res.data && Array.isArray(res.data.messages)) {
             for (const msg of res.data.messages) {
@@ -188,9 +305,9 @@
           // Ignore transient poll hiccup and retry on next cycle
         }
         if (!this.destroyed && this.roomCode) {
-          this._scheduleLocalPoll(320);
+          this._scheduleLocalPoll();
         }
-      }, delayMs);
+      }, effectiveDelay);
     }
 
     async _handleLocalSignalMessage(msg) {
@@ -212,15 +329,7 @@
 
         pc.onicecandidate = (ev) => {
           if (this.destroyed || !this.roomCode || !ev.candidate) return;
-          signalFetch(
-            `./__tuneline_signal?action=send&room=${encodeURIComponent(this.roomCode)}&to=${encodeURIComponent(clientId)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ from: "host", type: "ice", candidate: ev.candidate })
-            },
-            4000
-          ).catch(() => {});
+          localSignalSend(this.roomCode, clientId, { from: "host", type: "ice", candidate: ev.candidate }).catch(() => {});
         };
 
         pc.ondatachannel = (ev) => {
@@ -247,15 +356,7 @@
           }
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
-          await signalFetch(
-            `./__tuneline_signal?action=send&room=${encodeURIComponent(this.roomCode)}&to=${encodeURIComponent(clientId)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ from: "host", type: "answer", sdp: pc.localDescription })
-            },
-            4000
-          );
+          await localSignalSend(this.roomCode, clientId, { from: "host", type: "answer", sdp: pc.localDescription });
         } catch (_) {
           try { pc.close(); } catch (__) {}
           this.localPeers.delete(clientId);
@@ -301,15 +402,7 @@
         get open() { return active && !self.destroyed && !!self.roomCode; },
         send(obj) {
           if (!active || self.destroyed || !self.roomCode) return;
-          signalFetch(
-            `./__tuneline_signal?action=send&room=${encodeURIComponent(self.roomCode)}&to=${encodeURIComponent(clientId)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ from: "host", type: "relay", payload: obj })
-            },
-            4000
-          ).catch(() => {});
+          localSignalSend(self.roomCode, clientId, { from: "host", type: "relay", payload: obj }).catch(() => {});
         },
         close() {
           active = false;
@@ -587,13 +680,24 @@
       for (const entry of this.clients.values()) {
         this._sendStateToEntry(entry);
       }
-      for (const sub of this.localSubscribers) {
-        try {
-          const pid = sub.getPlayerId();
-          const state = this.gameEngine.buildClientState(pid, this.audioController.state);
-          sub.onState(state);
-        } catch (_) {}
-      }
+      this._scheduleLocalNotify();
+    }
+
+    _scheduleLocalNotify() {
+      if (this.destroyed || this.localSubscribers.size === 0 || this.localNotifyQueued) return;
+      this.localNotifyQueued = true;
+      queueMicrotask(() => {
+        this.localNotifyQueued = false;
+        if (this.destroyed || this.localSubscribers.size === 0) return;
+        for (const sub of Array.from(this.localSubscribers)) {
+          if (!this.localSubscribers.has(sub)) continue;
+          try {
+            const pid = sub.getPlayerId();
+            const state = this.gameEngine.buildClientState(pid, this.audioController.state);
+            sub.onState(state);
+          } catch (_) {}
+        }
+      });
     }
 
     /**
@@ -663,11 +767,7 @@
       }
       if (this.useLocalSignaling && this.roomCode) {
         const oldCode = this.roomCode;
-        signalFetch(
-          `./__tuneline_signal?action=close&room=${encodeURIComponent(oldCode)}`,
-          { method: "POST" },
-          2000
-        ).catch(() => {});
+        localSignalClose(oldCode);
       }
       this.roomCode = null;
     }
@@ -683,6 +783,7 @@
     constructor(roomCode, callbacks = {}) {
       this.roomCode = normalizeRoomCode(roomCode);
       this.useLocalSignaling = !!callbacks.useLocalSignaling;
+      this.connectionMode = callbacks.connectionMode === "direct" ? "direct" : "webrtc";
       this.onStatusChange = callbacks.onStatusChange || (() => {});
       this.onFatalError = callbacks.onFatalError || (() => {});
 
@@ -763,9 +864,9 @@
           fail(`Raum ${this.roomCode} antwortet nicht. Prüfe den Code oder ob der Host noch aktiv ist.`);
         }, 9000);
 
-        const activateLocalRelay = () => {
+        const activateLocalRelay = (isDirectMode = false) => {
           if (this.destroyed || usingRelay) return;
-          if (this.dc && this.dc.readyState === "open") return;
+          if (!isDirectMode && this.dc && this.dc.readyState === "open") return;
           usingRelay = true;
           clearFallbackTimer();
           // Close stalled RTCPeerConnection while keeping our polling loop alive for relay
@@ -785,32 +886,19 @@
             get open() { return relayOpen && !self.destroyed; },
             send(obj) {
               if (!relayOpen || self.destroyed) return;
-              signalFetch(
-                `./__tuneline_signal?action=send&room=${encodeURIComponent(self.roomCode)}&to=host`,
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ from: clientId, type: "relay", payload: obj })
-                },
-                4500
-              ).catch(() => {});
+              localSignalSend(self.roomCode, "host", { from: clientId, type: "relay", payload: obj }).catch(() => {});
             },
             close() {
               if (!relayOpen) return;
               relayOpen = false;
-              signalFetch(
-                `./__tuneline_signal?action=send&room=${encodeURIComponent(self.roomCode)}&to=host`,
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ from: clientId, type: "relay-bye" })
-                },
-                2000
-              ).catch(() => {});
+              localSignalSend(self.roomCode, "host", { from: clientId, type: "relay-bye" }).catch(() => {});
             }
           };
           this.conn = relayAdapter;
-          this.onStatusChange("connecting", "Wechsle auf direkten WLAN-Kanal…");
+          this.onStatusChange(
+            "connecting",
+            isDirectMode ? "Verbinde direkt über WLAN-IP…" : "Wechsle auf direkten WLAN-Kanal…"
+          );
 
           const pid = (root.TuneLineClient && root.TuneLineClient.getPlayerId()) ||
             (this.subscriber && this.subscriber.playerId) || null;
@@ -819,11 +907,7 @@
           const relayPollLoop = async () => {
             if (this.destroyed || !relayOpen || this.conn !== relayAdapter) return;
             try {
-              const pollRes = await signalFetch(
-                `./__tuneline_signal?action=poll&room=${encodeURIComponent(this.roomCode)}&peer=${encodeURIComponent(clientId)}`,
-                { method: "GET" },
-                4000
-              );
+              const pollRes = await localSignalPoll(this.roomCode, clientId);
               if (this.destroyed || !relayOpen || this.conn !== relayAdapter) return;
               if (pollRes.status === 404) {
                 if (!settled) {
@@ -853,15 +937,15 @@
               }
             } catch (_) {}
             if (!this.destroyed && relayOpen && this.conn === relayAdapter) {
-              this.localPollTimer = setTimeout(relayPollLoop, 420);
+              this.localPollTimer = setTimeout(relayPollLoop, isDirectMode ? 220 : 320);
             }
           };
           stopPolling();
           relayPollLoop();
         };
 
-        if (!RTC) {
-          activateLocalRelay();
+        if (this.connectionMode === "direct" || !RTC) {
+          activateLocalRelay(this.connectionMode === "direct");
           return;
         }
 
@@ -1259,6 +1343,7 @@
     WebRtcPlayerTransport,
     generateRoomCode,
     normalizeRoomCode,
-    loadPeerJs
+    loadPeerJs,
+    abortAllActiveSignaling
   };
 })(typeof window !== "undefined" ? window : globalThis);

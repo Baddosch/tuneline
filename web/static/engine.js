@@ -211,10 +211,20 @@
       if (existingPlayerId) {
         const existing = this.state.players.find((p) => p.id === existingPlayerId);
         if (existing) {
+          const nextColor = avatarColor && avatarColor.startsWith("#") ? avatarColor : existing.avatarColor;
+          const nextEmoji = avatarEmoji || existing.avatarEmoji;
+          if (
+            existing.name === cleanName &&
+            existing.avatarColor === nextColor &&
+            existing.avatarEmoji === nextEmoji &&
+            existing.connected === true
+          ) {
+            return existing;
+          }
           const updated = Object.assign({}, existing, {
             name: cleanName,
-            avatarColor: avatarColor && avatarColor.startsWith("#") ? avatarColor : existing.avatarColor,
-            avatarEmoji: avatarEmoji || existing.avatarEmoji,
+            avatarColor: nextColor,
+            avatarEmoji: nextEmoji,
             connected: true
           });
           this._commit({
@@ -226,6 +236,9 @@
 
       const byName = this.state.players.find((p) => p.name.toLowerCase() === cleanName.toLowerCase());
       if (byName) {
+        if (byName.connected === true) {
+          return byName;
+        }
         const updated = Object.assign({}, byName, { connected: true });
         this._commit({
           players: this.state.players.map((p) => (p.id === byName.id ? updated : p))
@@ -238,8 +251,14 @@
         ? [this.drawPile.shift()]
         : [];
 
+      const safeExistingId = (
+        typeof existingPlayerId === "string" &&
+        /^p_[a-z0-9_]{3,32}$/i.test(existingPlayerId) &&
+        !this.state.players.some((p) => p.id === existingPlayerId)
+      ) ? existingPlayerId : null;
+
       const newPlayer = {
-        id: randomId("p"),
+        id: safeExistingId || randomId("p"),
         name: cleanName,
         avatarColor: (avatarColor && avatarColor.startsWith("#")) ? avatarColor : DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
         avatarEmoji: avatarEmoji || DEFAULT_EMOJIS[idx % DEFAULT_EMOJIS.length],

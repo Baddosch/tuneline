@@ -151,6 +151,10 @@
      * so mobile Safari / Chrome unlock audio playback for the upcoming async track load.
      */
     unlockFromGesture() {
+      if (root.TuneLineHost && typeof root.TuneLineHost.getLocalLanBaseUrl === "function") {
+        // Android WebView already sets mediaPlaybackRequiresUserGesture = false
+        return;
+      }
       try {
         if (!this.audio.src) {
           this.audio.muted = true;

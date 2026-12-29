@@ -259,9 +259,12 @@
 }
 
 .tl-cancel-btn {
-  min-height: 44px;
+  min-height: 48px;
+  min-width: 108px;
   flex-shrink: 0;
   touch-action: manipulation;
+  position: relative;
+  z-index: 2;
 }
 
 .tl-launcher-status.error {
@@ -271,6 +274,68 @@
 
 .tl-launcher-status.hidden {
   display: none;
+}
+
+.tl-mode-switch-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #F7F8FC;
+  border: 1.5px solid #DDE2EE;
+}
+
+.tl-mode-switch-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #5B627A;
+}
+
+.tl-mode-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: #E8ECF6;
+  padding: 4px;
+  border-radius: 13px;
+}
+
+.tl-mode-seg-btn {
+  min-height: 48px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #464D66;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  touch-action: manipulation;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tl-mode-seg-btn.active {
+  background: #FFFFFF;
+  color: #141726;
+  box-shadow: 0 2px 8px rgba(20, 23, 38, 0.12);
+}
+
+.tl-mode-seg-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tl-mode-switch-hint {
+  font-size: 0.79rem;
+  line-height: 1.35;
+  color: #5B627A;
 }
 
 .tl-lan-banner {

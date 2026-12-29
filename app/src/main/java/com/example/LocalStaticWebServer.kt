@@ -39,6 +39,51 @@ class LocalStaticWebServer(
     var port: Int = 8080
         private set
 
+    @Volatile
+    var preferredConnectionMode: String = "webrtc"
+        private set
+
+    fun setConnectionMode(mode: String) {
+        preferredConnectionMode = normalizeConnectionMode(mode)
+    }
+
+    fun createRoom(rawRoomCode: String): String {
+        val roomCode = normalizeRoomCode(rawRoomCode)
+        require(roomCode.isNotEmpty()) { "Missing room code" }
+        if (signalRooms.size > 32) {
+            val oldestKey = signalRooms.entries.minByOrNull { it.value.lastActiveMs }?.key
+            if (oldestKey != null) signalRooms.remove(oldestKey)
+        }
+        signalRooms[roomCode] = SignalingRoom()
+        return roomCode
+    }
+
+    fun closeRoom(rawRoomCode: String) {
+        val roomCode = normalizeRoomCode(rawRoomCode)
+        if (roomCode.isNotEmpty()) {
+            signalRooms.remove(roomCode)
+        }
+    }
+
+    fun sendSignal(rawRoomCode: String, toPeer: String, rawJsonMessage: String): Boolean {
+        val roomCode = normalizeRoomCode(rawRoomCode)
+        val target = toPeer.trim()
+        val payload = rawJsonMessage.trim()
+        if (roomCode.isEmpty() || target.isEmpty() || payload.isEmpty()) return false
+        val room = signalRooms[roomCode] ?: return false
+        room.enqueue(target, payload)
+        return true
+    }
+
+    fun pollSignalsJson(rawRoomCode: String, peer: String): String {
+        val roomCode = normalizeRoomCode(rawRoomCode)
+        val cleanPeer = peer.trim()
+        if (roomCode.isEmpty() || cleanPeer.isEmpty()) return """{"ok":false,"error":"Missing room or peer"}"""
+        val room = signalRooms[roomCode] ?: return """{"ok":false,"notFound":true,"messages":[]}"""
+        val drained = room.drain(cleanPeer)
+        return """{"ok":true,"messages":[${drained.joinToString(",")}]}"""
+    }
+
     fun start(): Int {
         if (running.get()) return port
         val socket = bindAvailableSocket()
@@ -103,6 +148,7 @@ class LocalStaticWebServer(
         socket.use { client ->
             try {
                 client.soTimeout = 10_000
+                try { client.tcpNoDelay = true } catch (_: Exception) {}
                 val input = BufferedInputStream(client.getInputStream())
                 val requestLine = readAsciiLine(input) ?: return
                 if (requestLine.isEmpty()) return
@@ -190,7 +236,8 @@ class LocalStaticWebServer(
                     val lanBase = ips.firstOrNull()?.let { "http://$it:$port" }
                     val ipsJson = ips.joinToString(",") { "\"${escapeJson(it)}\"" }
                     val lanBaseJson = if (lanBase != null) "\"${escapeJson(lanBase)}\"" else "null"
-                    val payload = """{"isLocalHostServer":true,"localSignaling":true,"port":$port,"lanBaseUrl":$lanBaseJson,"ips":[$ipsJson]}"""
+                    val modeJson = escapeJson(preferredConnectionMode)
+                    val payload = """{"isLocalHostServer":true,"localSignaling":true,"preferredMode":"$modeJson","port":$port,"lanBaseUrl":$lanBaseJson,"ips":[$ipsJson]}"""
                     writeBytesResponse(
                         client = client,
                         statusCode = 200,
@@ -258,45 +305,37 @@ class LocalStaticWebServer(
 
         when {
             method == "POST" && action == "create" -> {
-                if (signalRooms.size > 32) {
-                    val oldestKey = signalRooms.entries.minByOrNull { it.value.lastActiveMs }?.key
-                    if (oldestKey != null) signalRooms.remove(oldestKey)
-                }
-                signalRooms[roomCode] = SignalingRoom()
-                writeJson(client, 200, "OK", """{"ok":true,"room":"${escapeJson(roomCode)}"}""")
+                val created = createRoom(roomCode)
+                writeJson(client, 200, "OK", """{"ok":true,"room":"${escapeJson(created)}"}""")
             }
             method == "POST" && action == "close" -> {
-                signalRooms.remove(roomCode)
+                closeRoom(roomCode)
                 writeJson(client, 200, "OK", """{"ok":true}""")
             }
             method == "POST" && action == "send" -> {
-                val room = signalRooms[roomCode]
-                if (room == null) {
-                    writeJson(client, 404, "Not Found", """{"ok":false,"error":"Room not found"}""")
-                    return
-                }
                 val toPeer = query["to"].orEmpty().trim()
                 if (toPeer.isEmpty() || bodyText.isBlank()) {
                     writeJson(client, 400, "Bad Request", """{"ok":false,"error":"Missing target or payload"}""")
                     return
                 }
-                room.enqueue(toPeer, bodyText.trim())
-                writeJson(client, 200, "OK", """{"ok":true}""")
-            }
-            method == "GET" && action == "poll" -> {
-                val room = signalRooms[roomCode]
-                if (room == null) {
+                if (!sendSignal(roomCode, toPeer, bodyText)) {
                     writeJson(client, 404, "Not Found", """{"ok":false,"error":"Room not found"}""")
                     return
                 }
+                writeJson(client, 200, "OK", """{"ok":true}""")
+            }
+            method == "GET" && action == "poll" -> {
                 val peer = query["peer"].orEmpty().trim()
                 if (peer.isEmpty()) {
                     writeJson(client, 400, "Bad Request", """{"ok":false,"error":"Missing peer"}""")
                     return
                 }
-                val drained = room.drain(peer)
-                val payload = """{"ok":true,"messages":[${drained.joinToString(",")}]}"""
-                writeJson(client, 200, "OK", payload)
+                val json = pollSignalsJson(roomCode, peer)
+                if (json.contains("\"notFound\":true")) {
+                    writeJson(client, 404, "Not Found", """{"ok":false,"error":"Room not found"}""")
+                } else {
+                    writeJson(client, 200, "OK", json)
+                }
             }
             else -> {
                 writeJson(client, 400, "Bad Request", """{"ok":false,"error":"Unsupported signaling action"}""")
@@ -435,6 +474,9 @@ class LocalStaticWebServer(
 
         fun normalizeRoomCode(raw: String): String =
             raw.uppercase().replace(Regex("[^A-Z0-9]"), "").take(12)
+
+        fun normalizeConnectionMode(raw: String?): String =
+            if (raw.equals("direct", ignoreCase = true) || raw.equals("ip", ignoreCase = true)) "direct" else "webrtc"
 
         fun sanitizeAssetPath(rawPath: String): String? {
             val normalized = rawPath.replace('\\', '/').trimStart('/')

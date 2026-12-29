@@ -26,6 +26,7 @@
   let timerTotalMs = 0;
   let timerRunning = false;
   let forceEditProfile = false;
+  let autoJoinInFlight = false;
   let hostEmbeddedFullscreen = false;
   let iosFocusMode = false;
 
@@ -735,6 +736,7 @@
       lastRevealSignature = "";
       lastStatusBanner = "";
       forceEditProfile = false;
+      autoJoinInFlight = false;
       connectEvents();
       fetchStateFallback();
     },
@@ -746,6 +748,7 @@
       activeTransport = null;
       currentState = null;
       selectedSlot = null;
+      autoJoinInFlight = false;
       lastRenderedBoardKey = "";
       lastActiveTurnKey = "";
       lastRevealSignature = "";
@@ -787,17 +790,28 @@
     }
 
     const me = state.players.find((p) => p.id === playerId) || null;
-    if (!me && playerId && !forceEditProfile && state.phase === "LOBBY" && playerName) {
+    if (!me && playerId && !forceEditProfile && !autoJoinInFlight && state.phase === "LOBBY" && playerName) {
+      const prevPlayerId = playerId;
+      autoJoinInFlight = true;
       apiPost("/api/join", {
         name: playerName,
         avatarColor: selectedColor,
         avatarEmoji: selectedEmoji,
         playerId
       }).then((res) => {
-        playerId = res.playerId;
-        localStorage.setItem("tuneline_player_id", playerId);
-        connectEvents();
-      }).catch(() => {});
+        if (res && res.playerId) {
+          playerId = res.playerId;
+          localStorage.setItem("tuneline_player_id", playerId);
+          if (playerId !== prevPlayerId) {
+            connectEvents();
+          }
+        }
+        if (res && res.state && activeTransport) {
+          applyState(res.state);
+        }
+      }).catch(() => {}).finally(() => {
+        autoJoinInFlight = false;
+      });
     }
 
     const showJoin = forceEditProfile || !me;

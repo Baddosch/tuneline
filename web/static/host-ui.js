@@ -39,8 +39,10 @@
   let hostRevealGuardTimer = null;
   let lastDrawerRenderSig = "";
   let lastDrawerTabKey = "";
-  let localLanInfo = { isLocalHostServer: false, localSignaling: false, lanBaseUrl: null, ips: [], port: null };
+  let localLanInfo = { isLocalHostServer: false, localSignaling: false, preferredMode: "webrtc", lanBaseUrl: null, ips: [], port: null };
+  let appConnectionMode = "webrtc"; // "webrtc" | "direct" (toggle shown ONLY inside Android app)
   let launcherBusy = false;
+  let lastCancelAtMs = 0;
   let preloadDecksPromise = null;
 
   function el(tag, attrs = {}, children = []) {
@@ -88,6 +90,44 @@
     return !!(root.TuneLineHost && typeof root.TuneLineHost.getLocalLanBaseUrl === "function");
   }
 
+  function normalizeConnMode(raw) {
+    return String(raw || "").toLowerCase() === "direct" ? "direct" : "webrtc";
+  }
+
+  function loadInitialAppConnectionMode() {
+    if (hasNativeAndroidHostBridge() && typeof root.TuneLineHost.getConnectionMode === "function") {
+      try {
+        return normalizeConnMode(root.TuneLineHost.getConnectionMode());
+      } catch (_) {}
+    }
+    try {
+      return normalizeConnMode(localStorage.getItem("tuneline_app_conn_mode"));
+    } catch (_) {
+      return "webrtc";
+    }
+  }
+
+  function setAppConnectionMode(mode) {
+    const next = normalizeConnMode(mode);
+    appConnectionMode = next;
+    if (hasNativeAndroidHostBridge() && typeof root.TuneLineHost.setConnectionMode === "function") {
+      try { root.TuneLineHost.setConnectionMode(next); } catch (_) {}
+    }
+    try { localStorage.setItem("tuneline_app_conn_mode", next); } catch (_) {}
+    localLanInfo = Object.assign({}, localLanInfo, { preferredMode: next });
+
+    if (launcherBusy) {
+      cancelPendingConnection();
+    } else if (role === "launcher") {
+      renderLauncher();
+    }
+    showToast(
+      next === "direct"
+        ? "Direkte IP-Verbindung aktiviert (ohne WebRTC)"
+        : "WebRTC-Verbindung aktiviert"
+    );
+  }
+
   function readNativeAndroidLanInfo() {
     if (!hasNativeAndroidHostBridge()) return null;
     try {
@@ -95,25 +135,39 @@
       const port = typeof root.TuneLineHost.getLocalServerPort === "function"
         ? Number(root.TuneLineHost.getLocalServerPort() || 0) || null
         : null;
+      const mode = typeof root.TuneLineHost.getConnectionMode === "function"
+        ? normalizeConnMode(root.TuneLineHost.getConnectionMode())
+        : appConnectionMode;
+      appConnectionMode = mode;
       return {
         isLocalHostServer: true,
         localSignaling: true,
+        preferredMode: mode,
         lanBaseUrl: base || null,
         ips: [],
         port
       };
     } catch (_) {
-      return { isLocalHostServer: true, localSignaling: true, lanBaseUrl: null, ips: [], port: null };
+      return { isLocalHostServer: true, localSignaling: true, preferredMode: appConnectionMode, lanBaseUrl: null, ips: [], port: null };
     }
+  }
+
+  function getActiveLocalConnectionMode() {
+    if (hasNativeAndroidHostBridge()) return appConnectionMode;
+    return normalizeConnMode(localLanInfo.preferredMode);
   }
 
   function updateLocalLanBannerInLauncher() {
     const banner = document.getElementById("tlLocalLanBanner");
     const badge = document.getElementById("tlLauncherModeBadge");
     if (badge) {
-      badge.textContent = localLanInfo.isLocalHostServer
-        ? "🏠 Lokales WLAN · WebRTC"
-        : "⚡ Peer-to-Peer WebRTC";
+      if (localLanInfo.isLocalHostServer) {
+        badge.textContent = getActiveLocalConnectionMode() === "direct"
+          ? "📶 Lokales WLAN · Direkte IP"
+          : "🏠 Lokales WLAN · WebRTC";
+      } else {
+        badge.textContent = "⚡ Peer-to-Peer WebRTC";
+      }
     }
     if (!banner) return;
     if (!localLanInfo.isLocalHostServer) {
@@ -143,12 +197,13 @@
     let next = readNativeAndroidLanInfo() || {
       isLocalHostServer: localLanInfo.isLocalHostServer,
       localSignaling: localLanInfo.localSignaling,
+      preferredMode: localLanInfo.preferredMode || "webrtc",
       lanBaseUrl: localLanInfo.lanBaseUrl,
       ips: localLanInfo.ips || [],
       port: localLanInfo.port || null
     };
 
-    const shouldProbeEndpoint = hasNativeAndroidHostBridge() || isPrivateOrLocalHostname(window.location.hostname);
+    const shouldProbeEndpoint = !hasNativeAndroidHostBridge() && isPrivateOrLocalHostname(window.location.hostname);
     if (shouldProbeEndpoint && typeof fetch === "function") {
       let timer = null;
       try {
@@ -164,6 +219,7 @@
             next = {
               isLocalHostServer: true,
               localSignaling: !!(data.localSignaling || next.localSignaling),
+              preferredMode: normalizeConnMode(data.preferredMode || next.preferredMode),
               lanBaseUrl: data.lanBaseUrl || next.lanBaseUrl || null,
               ips: Array.isArray(data.ips) ? data.ips : [],
               port: data.port || next.port || null
@@ -200,16 +256,21 @@
   }
 
   function buildInviteUrl(roomCode) {
+    const mode = getActiveLocalConnectionMode();
     if (localLanInfo.lanBaseUrl) {
       try {
         const lanUrl = new URL(localLanInfo.lanBaseUrl);
         lanUrl.pathname = "/";
         lanUrl.searchParams.set("room", roomCode);
+        if (mode === "direct") lanUrl.searchParams.set("mode", "direct");
+        else lanUrl.searchParams.delete("mode");
         return lanUrl.toString();
       } catch (_) {}
     }
     const url = new URL(window.location.href);
     url.searchParams.set("room", roomCode);
+    if (mode === "direct") url.searchParams.set("mode", "direct");
+    else url.searchParams.delete("mode");
     return url.toString();
   }
 
@@ -253,9 +314,19 @@
       topbarRight.insertBefore(chip, topbarRight.firstChild);
     }
 
-    // 4. Start Launcher Overlay
+    // 4. Start Launcher Overlay (with delegated cancel button handler so taps always work on mobile WebView)
     if (!document.getElementById("tlStaticLauncher")) {
       const overlay = el("div", { id: "tlStaticLauncher", className: "tl-launcher-overlay" });
+      const handleCancelDelegate = (e) => {
+        const btn = e.target && e.target.closest && e.target.closest("[data-tl-cancel]");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const codeEl = document.getElementById("tlLauncherRoomInput");
+        cancelPendingConnection(codeEl ? codeEl.value : "");
+      };
+      overlay.addEventListener("touchend", handleCancelDelegate, { passive: false });
+      overlay.addEventListener("click", handleCancelDelegate);
       document.body.appendChild(overlay);
     }
 
@@ -298,11 +369,14 @@
       value: prefillCode
     });
 
+    const activeMode = getActiveLocalConnectionMode();
+    const isDirect = localLanInfo.isLocalHostServer && activeMode === "direct";
+
     const joinBtn = el("button", {
       type: "button",
       className: "tl-btn tl-btn-blue",
       disabled: busy,
-      text: busy ? "Verbinde…" : "Per WebRTC beitreten",
+      text: busy ? "Verbinde…" : (isDirect ? "Per direkter IP beitreten" : "Per WebRTC beitreten"),
       onclick: () => joinAsWebRtcPlayer(codeInput.value)
     });
 
@@ -321,15 +395,14 @@
     const statusTextSpan = el("span", { className: "tl-status-text", text: statusMsg || "" });
     const statusChildren = [statusTextSpan];
     if (busy) {
-      statusChildren.push(el("button", {
+      const cancelBtn = el("button", {
+        id: "tlCancelPendingBtn",
         type: "button",
         className: "tl-btn tl-btn-soft tl-btn-sm tl-cancel-btn",
-        text: "Abbrechen",
-        onclick: (e) => {
-          if (e && e.preventDefault) e.preventDefault();
-          cancelPendingConnection(prefillCode);
-        }
-      }));
+        "data-tl-cancel": "1",
+        text: "Abbrechen"
+      });
+      statusChildren.push(cancelBtn);
     }
     const statusBox = el("div", {
       className: "tl-launcher-status" + (statusMsg ? (isError ? " error" : "") : " hidden")
@@ -340,23 +413,60 @@
       className: "tl-lan-banner hidden"
     });
 
-    const card = el("div", { className: "tl-launcher-card" }, [
+    // App-only connection mode toggle (WebRTC vs Direct IP) — hidden on GitHub Pages / PC browser
+    const modeToggleSection = hasNativeAndroidHostBridge()
+      ? el("div", { className: "tl-mode-switch-box" }, [
+          el("div", { className: "tl-mode-switch-label", text: "Verbindungsmodus (nur in der App)" }),
+          el("div", { className: "tl-mode-segmented" }, [
+            el("button", {
+              type: "button",
+              className: "tl-mode-seg-btn" + (appConnectionMode === "webrtc" ? " active" : ""),
+              text: "⚡ WebRTC",
+              onclick: () => setAppConnectionMode("webrtc")
+            }),
+            el("button", {
+              type: "button",
+              className: "tl-mode-seg-btn" + (appConnectionMode === "direct" ? " active" : ""),
+              text: "📶 Direkte IP",
+              onclick: () => setAppConnectionMode("direct")
+            })
+          ]),
+          el("div", {
+            className: "tl-mode-switch-hint",
+            text: appConnectionMode === "direct"
+              ? "Freunde verbinden sich direkt über deine WLAN-IP – kein WebRTC/STUN nötig, ideal bei Hotspot- oder Router-Problemen."
+              : "Peer-to-Peer WebRTC im WLAN mit automatischem Fallback auf die direkte IP-Verbindung."
+          })
+        ])
+      : null;
+
+    const cardChildren = [
       el("div", { className: "tl-launcher-header" }, [
         el("div", { className: "tl-launcher-brand" }, [
           el("div", { className: "tl-launcher-disc", text: "◉" }),
           el("div", {}, [
             el("h1", { className: "tl-launcher-title", text: "TuneLine" }),
-            el("p", { className: "tl-launcher-sub", text: "Das Musik-Zeitachsen-Partyspiel – direkt im Browser per WebRTC" })
+            el("p", {
+              className: "tl-launcher-sub",
+              text: isDirect
+                ? "Das Musik-Zeitachsen-Partyspiel – direkt über deine WLAN-IP"
+                : "Das Musik-Zeitachsen-Partyspiel – direkt im Browser per WebRTC"
+            })
           ])
         ]),
         el("span", {
           id: "tlLauncherModeBadge",
           className: "tl-badge-webrtc",
-          text: localLanInfo.isLocalHostServer ? "🏠 Lokales WLAN · WebRTC" : "⚡ Peer-to-Peer WebRTC"
+          text: localLanInfo.isLocalHostServer
+            ? (isDirect ? "📶 Lokales WLAN · Direkte IP" : "🏠 Lokales WLAN · WebRTC")
+            : "⚡ Peer-to-Peer WebRTC"
         })
       ]),
-      lanBanner,
-      statusBox,
+      lanBanner
+    ];
+    if (modeToggleSection) cardChildren.push(modeToggleSection);
+    cardChildren.push(statusBox);
+    cardChildren.push(
       el("div", { className: "tl-launcher-grid" }, [
         el("div", { className: "tl-role-box host-role" }, [
           el("span", { className: "tl-role-tag", text: "🎙 Host + Mitspielen" }),
@@ -372,9 +482,9 @@
           joinBtn
         ])
       ])
-    ]);
+    );
 
-    overlay.appendChild(card);
+    overlay.appendChild(el("div", { className: "tl-launcher-card" }, cardChildren));
     updateLocalLanBannerInLauncher();
   }
 
@@ -409,11 +519,27 @@
   }
 
   function cancelPendingConnection(prefillCode = "") {
+    const now = Date.now();
+    if (now - lastCancelAtMs < 250) return;
+    lastCancelAtMs = now;
     hostStartSeq++;
     launcherBusy = false;
     role = "launcher";
+    if (root.TuneLineWebRTC && typeof root.TuneLineWebRTC.abortAllActiveSignaling === "function") {
+      try { root.TuneLineWebRTC.abortAllActiveSignaling(); } catch (_) {}
+    }
     cleanupSession();
     renderLauncher(prefillCode, "Abgebrochen – du kannst es jederzeit erneut versuchen.", false, false);
+  }
+
+  function withHardTimeout(promise, ms, message) {
+    let timer = null;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
   }
 
   function setLauncherStatusText(msg) {
@@ -504,14 +630,16 @@
         gameEngine.setActiveDeck(initialDeck);
       }
 
+      const connMode = getActiveLocalConnectionMode();
       setLauncherStatusText(
         localLanInfo.localSignaling
-          ? "2/2 Starte lokalen WebRTC-Raum…"
+          ? (connMode === "direct" ? "2/2 Starte direkten WLAN-IP-Raum…" : "2/2 Starte lokalen WebRTC-Raum…")
           : "2/2 Verbinde mit WebRTC-Server…"
       );
 
       hostServer = new root.TuneLineWebRTC.WebRtcHostServer(gameEngine, audioController, {
         useLocalSignaling: !!localLanInfo.localSignaling,
+        connectionMode: connMode,
         onProgress: (msg) => {
           if (startId === hostStartSeq) {
             setLauncherStatusText("2/2 " + msg);
@@ -524,12 +652,16 @@
         },
         onError: (err) => {
           if (role === "host") {
-            showToast("WebRTC-Fehler: " + (err && err.message ? err.message : "Verbindung prüfen"));
+            showToast("Verbindungsfehler: " + (err && err.message ? err.message : "Verbindung prüfen"));
           }
         }
       });
 
-      const roomCode = await hostServer.start();
+      const roomCode = await withHardTimeout(
+        hostServer.start(),
+        8000,
+        "Raumstart hat zu lange gedauert. Wechsle oben auf „Direkte IP“ oder versuche es erneut."
+      );
       if (startId !== hostStartSeq || !roomCode) {
         cleanupSession();
         return;
@@ -561,7 +693,7 @@
     }
   }
 
-  async function joinAsWebRtcPlayer(rawCode) {
+  async function joinAsWebRtcPlayer(rawCode, explicitMode = null) {
     const code = root.TuneLineWebRTC.normalizeRoomCode(rawCode);
     if (!code) {
       renderLauncher("", "Bitte gib zuerst den 6-stelligen Raum-Code vom Host ein.", true, false);
@@ -570,13 +702,15 @@
 
     const joinId = ++hostStartSeq;
     cleanupSession();
-    renderLauncher(code, `Verbinde per WebRTC mit Raum ${code}…`, false, true);
+    renderLauncher(code, `Verbinde mit Raum ${code}…`, false, true);
 
     await refreshLocalLanInfo(false);
     if (joinId !== hostStartSeq) return;
 
+    const effectiveMode = explicitMode === "direct" ? "direct" : getActiveLocalConnectionMode();
     const transport = new root.TuneLineWebRTC.WebRtcPlayerTransport(code, {
       useLocalSignaling: !!localLanInfo.localSignaling,
+      connectionMode: effectiveMode,
       onStatusChange: (status, message) => {
         if (role === "player") {
           const chip = document.getElementById("tlPlayerRoomChip");
@@ -1520,6 +1654,7 @@
   }
 
   function init() {
+    appConnectionMode = loadInitialAppConnectionMode();
     ensureShellDom();
     document.addEventListener("fullscreenchange", syncFullscreenBodyClass);
     document.addEventListener("webkitfullscreenchange", syncFullscreenBodyClass);
@@ -1540,11 +1675,12 @@
       }
     });
 
-    // Check URL ?room=XXXXXX for instant QR-Code join!
+    // Check URL ?room=XXXXXX (& optional ?mode=direct) for instant QR-Code join!
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get("room");
+    const modeParam = params.get("mode");
     if (roomParam && root.TuneLineWebRTC.normalizeRoomCode(roomParam)) {
-      joinAsWebRtcPlayer(roomParam);
+      joinAsWebRtcPlayer(roomParam, modeParam);
     } else {
       renderLauncher();
       refreshLocalLanInfo(false);
@@ -1558,6 +1694,7 @@
     startAsWebHost,
     joinAsWebRtcPlayer,
     leaveRoomToLauncher,
-    refreshLocalLanInfo
+    refreshLocalLanInfo,
+    setAppConnectionMode
   };
 })(typeof window !== "undefined" ? window : globalThis);

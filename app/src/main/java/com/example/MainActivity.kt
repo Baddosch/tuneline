@@ -63,7 +63,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        val prefs = getSharedPreferences("tuneline_prefs", MODE_PRIVATE)
+        val savedMode = prefs.getString("connection_mode", "webrtc") ?: "webrtc"
+
         val server = LocalStaticWebServer(this).also {
+            it.setConnectionMode(savedMode)
             it.start()
             localServer = it
         }
@@ -186,6 +190,44 @@ class MainActivity : ComponentActivity() {
                                         @JavascriptInterface
                                         fun getLocalServerPort(): Int {
                                             return localServer?.port ?: 8080
+                                        }
+
+                                        @JavascriptInterface
+                                        fun getConnectionMode(): String {
+                                            return localServer?.preferredConnectionMode ?: "webrtc"
+                                        }
+
+                                        @JavascriptInterface
+                                        fun setConnectionMode(mode: String): String {
+                                            val normalized = LocalStaticWebServer.normalizeConnectionMode(mode)
+                                            localServer?.setConnectionMode(normalized)
+                                            prefs.edit().putString("connection_mode", normalized).apply()
+                                            return normalized
+                                        }
+
+                                        @JavascriptInterface
+                                        fun createLocalRoom(roomCode: String): String {
+                                            return try {
+                                                localServer?.createRoom(roomCode).orEmpty()
+                                            } catch (_: Exception) {
+                                                ""
+                                            }
+                                        }
+
+                                        @JavascriptInterface
+                                        fun closeLocalRoom(roomCode: String) {
+                                            localServer?.closeRoom(roomCode)
+                                        }
+
+                                        @JavascriptInterface
+                                        fun sendLocalSignal(roomCode: String, toPeer: String, rawJson: String): Boolean {
+                                            return localServer?.sendSignal(roomCode, toPeer, rawJson) ?: false
+                                        }
+
+                                        @JavascriptInterface
+                                        fun pollLocalSignals(roomCode: String, peer: String): String {
+                                            return localServer?.pollSignalsJson(roomCode, peer)
+                                                ?: """{"ok":false,"notFound":true,"messages":[]}"""
                                         }
                                     },
                                     "TuneLineHost"

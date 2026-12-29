@@ -487,3 +487,136 @@ test("Local LAN host server serves web/ assets, __tuneline_lan.json, and blocks 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("WebRtcHostServer supports native Android in-process bridge and direct-ip mode", async () => {
+  require("../web/static/webrtc.js");
+  const webrtc = globalThis.TuneLineWebRTC;
+  assert.equal(typeof webrtc.abortAllActiveSignaling, "function");
+
+  const rooms = new Map();
+  const prevHost = globalThis.TuneLineHost;
+  globalThis.TuneLineHost = {
+    createLocalRoom(code) {
+      rooms.set(code, new Map());
+      return code;
+    },
+    closeLocalRoom(code) {
+      rooms.delete(code);
+    },
+    sendLocalSignal(code, toPeer, rawJson) {
+      const m = rooms.get(code);
+      if (!m) return false;
+      const list = m.get(toPeer) || [];
+      list.push(rawJson);
+      m.set(toPeer, list);
+      return true;
+    },
+    pollLocalSignals(code, peer) {
+      const m = rooms.get(code);
+      if (!m) return JSON.stringify({ ok: false, notFound: true, messages: [] });
+      const list = m.get(peer) || [];
+      m.set(peer, []);
+      return JSON.stringify({ ok: true, messages: list.map((s) => JSON.parse(s)) });
+    }
+  };
+
+  try {
+    const engine = new WebGameEngine();
+    engine.setActiveDeck(makeSampleDeck());
+    const audio = { state: { status: "IDLE" } };
+    const statuses = [];
+    const host = new webrtc.WebRtcHostServer(engine, audio, {
+      useLocalSignaling: true,
+      connectionMode: "direct",
+      onStatusChange: (s) => statuses.push(s)
+    });
+    const code = await host.start("AB12CD");
+    assert.equal(code, "AB12CD");
+    assert.equal(rooms.has("AB12CD"), true);
+    assert.equal(statuses.at(-1).status, "online");
+
+    // Simulate a direct-ip relay hello from a client
+    await host._handleLocalSignalMessage({ from: "p_direct", type: "relay", payload: { type: "hello", playerId: null } });
+    const replyRaw = globalThis.TuneLineHost.pollLocalSignals("AB12CD", "p_direct");
+    const reply = JSON.parse(replyRaw);
+    assert.equal(reply.ok, true);
+    assert.equal(reply.messages.length, 1);
+    assert.equal(reply.messages[0].type, "relay");
+    assert.equal(reply.messages[0].payload.type, "state");
+
+    host.stop();
+    assert.equal(rooms.has("AB12CD"), false);
+  } finally {
+    if (prevHost === undefined) delete globalThis.TuneLineHost;
+    else globalThis.TuneLineHost = prevHost;
+  }
+});
+
+test("Returning player auto-join via loopback transport does not recurse or hang", async () => {
+  const webrtc = globalThis.TuneLineWebRTC;
+  let hostRef = null;
+  let stateCommits = 0;
+
+  const engine = new WebGameEngine({
+    onStateChanged: () => {
+      stateCommits++;
+      if (hostRef) hostRef.broadcastState();
+    }
+  });
+  engine.setActiveDeck(makeSampleDeck());
+  const commitsAfterDeck = stateCommits;
+
+  const audio = {
+    state: { status: "IDLE" },
+    unlockFromGesture() {}
+  };
+  hostRef = new webrtc.WebRtcHostServer(engine, audio, {
+    useLocalSignaling: true,
+    connectionMode: "direct"
+  });
+  const loopback = hostRef.createLocalLoopbackTransport();
+
+  let playerId = "p_saved99";
+  const playerName = "Max";
+  let onStateCalls = 0;
+  let joinCalls = 0;
+  let autoJoinInFlight = false;
+
+  const unsubscribe = loopback.subscribe(
+    playerId,
+    (st) => {
+      onStateCalls++;
+      assert.ok(onStateCalls <= 10, `Unexpected recursive onState storm: ${onStateCalls}`);
+      const me = st.players.find((p) => p.id === playerId) || null;
+      if (!me && playerId && !autoJoinInFlight && st.phase === "LOBBY" && playerName) {
+        autoJoinInFlight = true;
+        joinCalls++;
+        loopback.post("/api/join", { name: playerName, playerId }).then((res) => {
+          playerId = res.playerId;
+        }).finally(() => {
+          autoJoinInFlight = false;
+        });
+      }
+    },
+    () => {}
+  );
+
+  // Wait for queued microtasks to drain
+  await new Promise((r) => setTimeout(r, 30));
+
+  assert.equal(joinCalls, 1);
+  assert.equal(playerId, "p_saved99");
+  assert.equal(engine.state.players.length, 1);
+  assert.equal(engine.state.players[0].id, "p_saved99");
+  assert.equal(stateCommits, commitsAfterDeck + 1);
+  assert.ok(onStateCalls <= 3, `Expected coalesced notifications, got ${onStateCalls}`);
+
+  // Calling joinPlayer again for the already-connected player should be a no-op commit
+  const samePlayer = engine.joinPlayer("Max", null, null, "p_saved99");
+  assert.equal(samePlayer.id, "p_saved99");
+  assert.equal(stateCommits, commitsAfterDeck + 1);
+
+  unsubscribe();
+  hostRef.stop();
+});
+
