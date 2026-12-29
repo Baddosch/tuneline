@@ -4,8 +4,7 @@ import android.content.Context
 import android.content.res.AssetManager
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.ByteArrayOutputStream
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -13,14 +12,15 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Lightweight embedded HTTP/1.1 static file server serving the shared `web/` assets
- * directly over the local Wi-Fi / Hotspot network so friends can join without GitHub Pages.
- * Multiplayer state and room signaling continue to work identically via WebRTC.
+ * Lightweight embedded HTTP/1.1 static file server + local WebRTC signaling relay
+ * serving the shared `web/` assets directly over the local Wi-Fi / Hotspot network
+ * so friends can join immediately via WebRTC without GitHub Pages or external signaling servers.
  */
 class LocalStaticWebServer(
     context: Context,
@@ -31,6 +31,9 @@ class LocalStaticWebServer(
     private var serverSocket: ServerSocket? = null
     private var acceptThread: Thread? = null
     private var workerPool: ExecutorService? = null
+
+    // In-memory local WebRTC signaling broker: roomCode -> SignalingRoom
+    private val signalRooms = ConcurrentHashMap<String, SignalingRoom>()
 
     @Volatile
     var port: Int = 8080
@@ -62,6 +65,7 @@ class LocalStaticWebServer(
 
     fun stop() {
         running.set(false)
+        signalRooms.clear()
         try {
             serverSocket?.close()
         } catch (_: Exception) {
@@ -99,14 +103,21 @@ class LocalStaticWebServer(
         socket.use { client ->
             try {
                 client.soTimeout = 10_000
-                val reader = BufferedReader(
-                    InputStreamReader(BufferedInputStream(client.getInputStream()), StandardCharsets.UTF_8)
-                )
-                val requestLine = reader.readLine() ?: return
-                // Drain HTTP headers
+                val input = BufferedInputStream(client.getInputStream())
+                val requestLine = readAsciiLine(input) ?: return
+                if (requestLine.isEmpty()) return
+
+                var contentLength = 0
                 while (true) {
-                    val line = reader.readLine() ?: break
-                    if (line.isEmpty()) break
+                    val headerLine = readAsciiLine(input) ?: break
+                    if (headerLine.isEmpty()) break
+                    val colon = headerLine.indexOf(':')
+                    if (colon > 0) {
+                        val name = headerLine.substring(0, colon).trim().lowercase()
+                        if (name == "content-length") {
+                            contentLength = headerLine.substring(colon + 1).trim().toIntOrNull()?.coerceIn(0, MAX_BODY_BYTES) ?: 0
+                        }
+                    }
                 }
 
                 val parts = requestLine.split(" ")
@@ -115,20 +126,45 @@ class LocalStaticWebServer(
                     return
                 }
                 val method = parts[0].uppercase()
-                if (method != "GET" && method != "HEAD") {
-                    writeTextResponse(client, 405, "Method Not Allowed", "text/plain", "Method Not Allowed")
+                if (method == "OPTIONS") {
+                    writeBytesResponse(
+                        client = client,
+                        statusCode = 204,
+                        statusText = "No Content",
+                        contentType = "text/plain; charset=utf-8",
+                        body = ByteArray(0),
+                        cacheControl = "no-store",
+                        headOnly = true
+                    )
                     return
                 }
 
-                val rawTarget = parts[1].substringBefore("?")
+                val fullTarget = parts[1]
+                val rawPath = fullTarget.substringBefore("?")
+                val rawQuery = if (fullTarget.contains("?")) fullTarget.substringAfter("?") else ""
                 val decoded = try {
-                    URLDecoder.decode(rawTarget, "UTF-8")
+                    URLDecoder.decode(rawPath, "UTF-8")
                 } catch (_: Exception) {
-                    rawTarget
+                    rawPath
                 }
                 val cleanPath = sanitizeAssetPath(decoded)
                 if (cleanPath == null) {
                     writeTextResponse(client, 403, "Forbidden", "text/plain", "Forbidden")
+                    return
+                }
+
+                if (cleanPath == "__tuneline_signal") {
+                    val bodyText = if (method == "POST" && contentLength > 0) {
+                        readExactBytes(input, contentLength).toString(StandardCharsets.UTF_8)
+                    } else {
+                        ""
+                    }
+                    handleSignalingRequest(client, method, parseQueryParams(rawQuery), bodyText)
+                    return
+                }
+
+                if (method != "GET" && method != "HEAD") {
+                    writeTextResponse(client, 405, "Method Not Allowed", "text/plain", "Method Not Allowed")
                     return
                 }
 
@@ -137,7 +173,7 @@ class LocalStaticWebServer(
                     val lanBase = ips.firstOrNull()?.let { "http://$it:$port" }
                     val ipsJson = ips.joinToString(",") { "\"${escapeJson(it)}\"" }
                     val lanBaseJson = if (lanBase != null) "\"${escapeJson(lanBase)}\"" else "null"
-                    val payload = """{"isLocalHostServer":true,"port":$port,"lanBaseUrl":$lanBaseJson,"ips":[$ipsJson]}"""
+                    val payload = """{"isLocalHostServer":true,"localSignaling":true,"port":$port,"lanBaseUrl":$lanBaseJson,"ips":[$ipsJson]}"""
                     writeBytesResponse(
                         client = client,
                         statusCode = 200,
@@ -177,6 +213,79 @@ class LocalStaticWebServer(
         }
     }
 
+    private fun handleSignalingRequest(
+        client: Socket,
+        method: String,
+        query: Map<String, String>,
+        bodyText: String
+    ) {
+        val action = query["action"].orEmpty()
+        val roomCode = normalizeRoomCode(query["room"].orEmpty())
+        if (roomCode.isEmpty()) {
+            writeJson(client, 400, "Bad Request", """{"ok":false,"error":"Missing room"}""")
+            return
+        }
+
+        when {
+            method == "POST" && action == "create" -> {
+                if (signalRooms.size > 32) {
+                    val oldestKey = signalRooms.entries.minByOrNull { it.value.lastActiveMs }?.key
+                    if (oldestKey != null) signalRooms.remove(oldestKey)
+                }
+                signalRooms[roomCode] = SignalingRoom()
+                writeJson(client, 200, "OK", """{"ok":true,"room":"${escapeJson(roomCode)}"}""")
+            }
+            method == "POST" && action == "close" -> {
+                signalRooms.remove(roomCode)
+                writeJson(client, 200, "OK", """{"ok":true}""")
+            }
+            method == "POST" && action == "send" -> {
+                val room = signalRooms[roomCode]
+                if (room == null) {
+                    writeJson(client, 404, "Not Found", """{"ok":false,"error":"Room not found"}""")
+                    return
+                }
+                val toPeer = query["to"].orEmpty().trim()
+                if (toPeer.isEmpty() || bodyText.isBlank()) {
+                    writeJson(client, 400, "Bad Request", """{"ok":false,"error":"Missing target or payload"}""")
+                    return
+                }
+                room.enqueue(toPeer, bodyText.trim())
+                writeJson(client, 200, "OK", """{"ok":true}""")
+            }
+            method == "GET" && action == "poll" -> {
+                val room = signalRooms[roomCode]
+                if (room == null) {
+                    writeJson(client, 404, "Not Found", """{"ok":false,"error":"Room not found"}""")
+                    return
+                }
+                val peer = query["peer"].orEmpty().trim()
+                if (peer.isEmpty()) {
+                    writeJson(client, 400, "Bad Request", """{"ok":false,"error":"Missing peer"}""")
+                    return
+                }
+                val drained = room.drain(peer)
+                val payload = """{"ok":true,"messages":[${drained.joinToString(",")}]}"""
+                writeJson(client, 200, "OK", payload)
+            }
+            else -> {
+                writeJson(client, 400, "Bad Request", """{"ok":false,"error":"Unsupported signaling action"}""")
+            }
+        }
+    }
+
+    private fun writeJson(client: Socket, statusCode: Int, statusText: String, json: String) {
+        writeBytesResponse(
+            client = client,
+            statusCode = statusCode,
+            statusText = statusText,
+            contentType = "application/json; charset=utf-8",
+            body = json.toByteArray(StandardCharsets.UTF_8),
+            cacheControl = "no-store",
+            headOnly = false
+        )
+    }
+
     private fun writeTextResponse(
         socket: Socket,
         statusCode: Int,
@@ -211,6 +320,8 @@ class LocalStaticWebServer(
             append("Content-Length: ").append(body.size).append("\r\n")
             append("Cache-Control: ").append(cacheControl).append("\r\n")
             append("Access-Control-Allow-Origin: *\r\n")
+            append("Access-Control-Allow-Methods: GET, POST, HEAD, OPTIONS\r\n")
+            append("Access-Control-Allow-Headers: Content-Type\r\n")
             append("Connection: close\r\n")
             append("\r\n")
         }
@@ -221,7 +332,80 @@ class LocalStaticWebServer(
         out.flush()
     }
 
+    private class SignalingRoom {
+        @Volatile
+        var lastActiveMs: Long = System.currentTimeMillis()
+        private val mailboxes = HashMap<String, ArrayDeque<String>>()
+
+        @Synchronized
+        fun enqueue(toPeer: String, rawJsonMessage: String) {
+            lastActiveMs = System.currentTimeMillis()
+            val q = mailboxes.getOrPut(toPeer) { ArrayDeque() }
+            if (q.size >= 256) q.removeFirst()
+            q.addLast(rawJsonMessage)
+        }
+
+        @Synchronized
+        fun drain(peer: String): List<String> {
+            lastActiveMs = System.currentTimeMillis()
+            val q = mailboxes[peer] ?: return emptyList()
+            if (q.isEmpty()) return emptyList()
+            val out = q.toList()
+            q.clear()
+            return out
+        }
+    }
+
     companion object {
+        private const val MAX_BODY_BYTES = 65_536
+
+        private fun readAsciiLine(input: BufferedInputStream): String? {
+            val buf = ByteArrayOutputStream(128)
+            var readAny = false
+            while (true) {
+                val b = input.read()
+                if (b == -1) {
+                    return if (readAny) buf.toString("UTF-8") else null
+                }
+                readAny = true
+                if (b == '\n'.code) break
+                if (b != '\r'.code) {
+                    buf.write(b)
+                    if (buf.size() > 8192) break
+                }
+            }
+            return buf.toString("UTF-8")
+        }
+
+        private fun readExactBytes(input: BufferedInputStream, length: Int): ByteArray {
+            val out = ByteArray(length)
+            var offset = 0
+            while (offset < length) {
+                val n = input.read(out, offset, length - offset)
+                if (n <= 0) break
+                offset += n
+            }
+            return if (offset == length) out else out.copyOf(offset)
+        }
+
+        fun parseQueryParams(rawQuery: String): Map<String, String> {
+            if (rawQuery.isEmpty()) return emptyMap()
+            val map = LinkedHashMap<String, String>()
+            for (pair in rawQuery.split("&")) {
+                if (pair.isEmpty()) continue
+                val eq = pair.indexOf('=')
+                val k = if (eq >= 0) pair.substring(0, eq) else pair
+                val v = if (eq >= 0) pair.substring(eq + 1) else ""
+                val key = try { URLDecoder.decode(k, "UTF-8") } catch (_: Exception) { k }
+                val value = try { URLDecoder.decode(v, "UTF-8") } catch (_: Exception) { v }
+                map[key] = value
+            }
+            return map
+        }
+
+        fun normalizeRoomCode(raw: String): String =
+            raw.uppercase().replace(Regex("[^A-Z0-9]"), "").take(12)
+
         fun sanitizeAssetPath(rawPath: String): String? {
             val normalized = rawPath.replace('\\', '/').trimStart('/')
             if (normalized.isEmpty() || normalized == "/") return "index.html"

@@ -39,8 +39,9 @@
   let hostRevealGuardTimer = null;
   let lastDrawerRenderSig = "";
   let lastDrawerTabKey = "";
-  let localLanInfo = { isLocalHostServer: false, lanBaseUrl: null, ips: [], port: null };
+  let localLanInfo = { isLocalHostServer: false, localSignaling: false, lanBaseUrl: null, ips: [], port: null };
   let launcherBusy = false;
+  let preloadDecksPromise = null;
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -96,12 +97,13 @@
         : null;
       return {
         isLocalHostServer: true,
+        localSignaling: true,
         lanBaseUrl: base || null,
         ips: [],
         port
       };
     } catch (_) {
-      return { isLocalHostServer: true, lanBaseUrl: null, ips: [], port: null };
+      return { isLocalHostServer: true, localSignaling: true, lanBaseUrl: null, ips: [], port: null };
     }
   }
 
@@ -140,6 +142,7 @@
   async function refreshLocalLanInfo(showFeedback = false) {
     let next = readNativeAndroidLanInfo() || {
       isLocalHostServer: localLanInfo.isLocalHostServer,
+      localSignaling: localLanInfo.localSignaling,
       lanBaseUrl: localLanInfo.lanBaseUrl,
       ips: localLanInfo.ips || [],
       port: localLanInfo.port || null
@@ -160,6 +163,7 @@
           if (data && data.isLocalHostServer) {
             next = {
               isLocalHostServer: true,
+              localSignaling: !!(data.localSignaling || next.localSignaling),
               lanBaseUrl: data.lanBaseUrl || next.lanBaseUrl || null,
               ips: Array.isArray(data.ips) ? data.ips : [],
               port: data.port || next.port || null
@@ -359,7 +363,7 @@
         el("div", { className: "tl-role-box host-role" }, [
           el("span", { className: "tl-role-tag", text: "🎙 Host + Mitspielen" }),
           el("h2", { text: "Spiel hosten" }),
-          el("p", { text: "Erstellt sofort einen Raum-Code & QR-Code, spielt die 30-Sekunden-Hörproben aus allen 9 Decks (plus Deezer & CSV) ab – und du kannst direkt am selben Gerät mitspielen." }),
+          el("p", { text: "Erstellt sofort einen Raum-Code & QR-Code, spielt die 30-Sekunden-Hörproben aus allen 8 Decks (plus Deezer & CSV) ab – und du kannst direkt am selben Gerät mitspielen." }),
           hostBtn
         ]),
         el("div", { className: "tl-role-box join-role" }, [
@@ -406,18 +410,44 @@
     }
   }
 
+  function setLauncherStatusText(msg) {
+    const box = document.querySelector("#tlStaticLauncher .tl-launcher-status");
+    if (!box) return;
+    const firstText = box.firstChild;
+    if (firstText && firstText.nodeType === Node.TEXT_NODE) {
+      firstText.textContent = msg;
+    } else {
+      box.insertBefore(document.createTextNode(msg), box.firstChild);
+    }
+    box.classList.remove("hidden");
+  }
+
+  function ensureBuiltInDecksLoaded() {
+    if (builtInDecks.length > 0) return Promise.resolve(builtInDecks);
+    if (!preloadDecksPromise) {
+      preloadDecksPromise = root.TuneLineImporter.loadBuiltInDecks()
+        .then((decks) => {
+          builtInDecks = decks;
+          return decks;
+        })
+        .catch((err) => {
+          preloadDecksPromise = null;
+          throw err;
+        });
+    }
+    return preloadDecksPromise;
+  }
+
   async function startAsWebHost() {
     const startId = ++hostStartSeq;
     cleanupSession();
     try {
-      renderLauncher("", "Lade alle 9 Musik-Playlists & erstelle WebRTC-Raum…", false, true);
+      renderLauncher("", "1/2 Lade Musik-Playlists…", false, true);
 
       await refreshLocalLanInfo(false);
       if (startId !== hostStartSeq) return;
 
-      if (builtInDecks.length === 0) {
-        builtInDecks = await root.TuneLineImporter.loadBuiltInDecks();
-      }
+      await ensureBuiltInDecksLoaded();
       if (startId !== hostStartSeq) return;
 
       customDecks = root.TuneLineImporter.loadCustomDecks();
@@ -463,7 +493,19 @@
         gameEngine.setActiveDeck(initialDeck);
       }
 
+      setLauncherStatusText(
+        localLanInfo.localSignaling
+          ? "2/2 Starte lokalen WebRTC-Raum…"
+          : "2/2 Verbinde mit WebRTC-Server…"
+      );
+
       hostServer = new root.TuneLineWebRTC.WebRtcHostServer(gameEngine, audioController, {
+        useLocalSignaling: !!localLanInfo.localSignaling,
+        onProgress: (msg) => {
+          if (startId === hostStartSeq) {
+            setLauncherStatusText("2/2 " + msg);
+          }
+        },
         onStatusChange: (st) => {
           hostStatus = st;
           renderHostDock();
@@ -518,7 +560,10 @@
     cleanupSession();
     renderLauncher(code, `Verbinde per WebRTC mit Raum ${code}…`, false, true);
 
+    await refreshLocalLanInfo(false);
+
     const transport = new root.TuneLineWebRTC.WebRtcPlayerTransport(code, {
+      useLocalSignaling: !!localLanInfo.localSignaling,
       onStatusChange: (status, message) => {
         if (role === "player") {
           const chip = document.getElementById("tlPlayerRoomChip");
@@ -1243,7 +1288,7 @@
       container.appendChild(customWrap);
     }
 
-    // Built-in 9 Decks Section
+    // Built-in 8 Decks Section
     const builtInWrap = el("div", { className: "tl-deck-list" });
     builtInDecks.forEach((d) => builtInWrap.appendChild(buildDeckItem(d, false)));
     container.appendChild(el("h3", { className: "tl-section-title", text: `Eingebaute Playlists (${builtInDecks.length})` }));
@@ -1449,6 +1494,8 @@
     } else {
       renderLauncher();
       refreshLocalLanInfo(false);
+      // Warm up built-in playlists in background so starting a room is instant
+      ensureBuiltInDecksLoaded().catch(() => {});
     }
   }
 

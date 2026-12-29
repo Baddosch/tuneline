@@ -215,14 +215,14 @@ test("WebPlaylistImporter parses Exportify CSV, plain text years (incl. 2019), a
   assert.equal(parsedText.tracks[1].sourceYear, 2019);
 });
 
-test("QR generator and all 9 built-in deck JSON files are valid", () => {
+test("QR generator and all 8 built-in deck JSON files are valid", () => {
   const svg = qr.renderQrSvg("https://example.github.io/tuneline/?room=K7M4P9", 200);
   assert.ok(svg.startsWith("<svg "));
   assert.ok(svg.includes("</svg>"));
 
   const manifestPath = path.resolve("web/decks/manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  assert.equal(manifest.length, 9);
+  assert.equal(manifest.length, 8);
   for (const entry of manifest) {
     const deckJson = JSON.parse(fs.readFileSync(path.resolve("web", entry.file), "utf8"));
     assert.ok(Array.isArray(deckJson) && deckJson.length >= 200, `${entry.id} should have >=200 songs`);
@@ -252,8 +252,43 @@ test("Local LAN host server serves web/ assets, __tuneline_lan.json, and blocks 
     assert.equal(lanRes.status, 200);
     const lanInfo = await lanRes.json();
     assert.equal(lanInfo.isLocalHostServer, true);
+    assert.equal(lanInfo.localSignaling, true);
     assert.equal(lanInfo.port, port);
     assert.ok(Array.isArray(lanInfo.ips));
+
+    // Verify local WebRTC signaling relay (create -> send offer -> poll host -> send answer -> poll client -> close)
+    const createRes = await fetch(`http://127.0.0.1:${port}/__tuneline_signal?action=create&room=K7M4P9`, { method: "POST" });
+    assert.equal(createRes.status, 200);
+    assert.equal((await createRes.json()).room, "K7M4P9");
+
+    const offerRes = await fetch(`http://127.0.0.1:${port}/__tuneline_signal?action=send&room=K7M4P9&to=host`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from: "p_test", type: "offer", sdp: { type: "offer", sdp: "v=0" } })
+    });
+    assert.equal(offerRes.status, 200);
+
+    const hostPoll = await (await fetch(`http://127.0.0.1:${port}/__tuneline_signal?action=poll&room=K7M4P9&peer=host`)).json();
+    assert.equal(hostPoll.ok, true);
+    assert.equal(hostPoll.messages.length, 1);
+    assert.equal(hostPoll.messages[0].from, "p_test");
+    assert.equal(hostPoll.messages[0].type, "offer");
+
+    const answerRes = await fetch(`http://127.0.0.1:${port}/__tuneline_signal?action=send&room=K7M4P9&to=p_test`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from: "host", type: "answer", sdp: { type: "answer", sdp: "v=0" } })
+    });
+    assert.equal(answerRes.status, 200);
+
+    const clientPoll = await (await fetch(`http://127.0.0.1:${port}/__tuneline_signal?action=poll&room=K7M4P9&peer=p_test`)).json();
+    assert.equal(clientPoll.messages.length, 1);
+    assert.equal(clientPoll.messages[0].type, "answer");
+
+    const closeRes = await fetch(`http://127.0.0.1:${port}/__tuneline_signal?action=close&room=K7M4P9`, { method: "POST" });
+    assert.equal(closeRes.status, 200);
+    const missingRoomRes = await fetch(`http://127.0.0.1:${port}/__tuneline_signal?action=poll&room=K7M4P9&peer=host`);
+    assert.equal(missingRoomRes.status, 404);
 
     const { default: http } = await import("node:http");
     const blockedStatus = await new Promise((resolve, reject) => {

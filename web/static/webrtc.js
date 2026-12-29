@@ -1,7 +1,10 @@
 /**
- * TuneLine WebRTC Multiplayer Layer (PeerJS Star Topology).
- * - Host runs WebGameEngine + WebHostAudio locally and accepts WebRTC DataConnections via a 6-char Room Code.
- * - Players join by Room Code or QR link (?room=XXXXXX) and talk to the Host over a reliable WebRTC DataChannel.
+ * TuneLine WebRTC Multiplayer Layer (Star Topology).
+ * - Local Host Mode (Android App & `node scripts/host-local.mjs`):
+ *   Uses native browser RTCPeerConnection + RTCDataChannel with the built-in local
+ *   HTTP signaling relay (`/__tuneline_signal`) — 0ms cloud dependency, instant room creation!
+ * - Public Static Mode (GitHub Pages):
+ *   Uses bundled PeerJS (`./static/peerjs.min.js`) over `0.peerjs.com` with fast retry & live progress.
  * - Host also gets a zero-latency Local Loopback Transport so the Host plays directly in the 1:1 Player UI.
  */
 (function (root) {
@@ -10,15 +13,22 @@
   const ROOM_PREFIX = "tuneline-room-";
   const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Excludes 0/O/1/I/L
   const PEERJS_URLS = [
+    "./static/peerjs.min.js",
     "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js",
     "https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"
   ];
-  const ICE_CONFIG = {
+  const PUBLIC_ICE_CONFIG = {
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" },
       { urls: "stun:stun.cloudflare.com:3478" }
+    ]
+  };
+  // Trickle ICE: LAN host candidates connect immediately (~5ms) even offline,
+  // while STUN runs in parallel as a non-blocking fallback if a router blocks mDNS.
+  const LAN_ICE_CONFIG = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" }
     ]
   };
 
@@ -45,7 +55,7 @@
           done = true;
           script.remove();
           tryNext();
-        }, 8000);
+        }, 5000);
         script.onload = () => {
           if (done) return;
           done = true;
@@ -85,37 +95,252 @@
       .slice(0, 12);
   }
 
+  async function signalFetch(url, options = {}, timeoutMs = 4500) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, Object.assign({ cache: "no-store" }, options, ctrl ? { signal: ctrl.signal } : {}));
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      return { ok: res.ok, status: res.status, data };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function randomClientId() {
+    return "p_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
+
   class WebRtcHostServer {
     constructor(gameEngine, audioController, callbacks = {}) {
       this.gameEngine = gameEngine;
       this.audioController = audioController;
+      this.useLocalSignaling = !!callbacks.useLocalSignaling;
       this.onRoomReady = callbacks.onRoomReady || (() => {});
       this.onStatusChange = callbacks.onStatusChange || (() => {});
+      this.onProgress = callbacks.onProgress || (() => {});
       this.onError = callbacks.onError || (() => {});
 
       this.peer = null;
       this.roomCode = null;
-      this.clients = new Map(); // peerId -> { conn, playerId }
+      this.clients = new Map(); // peerId -> { conn, pc?, playerId }
+      this.localPeers = new Map(); // clientId -> { pc, pendingIce, remoteReady }
+      this.localPollTimer = null;
       this.localSubscribers = new Set(); // { getPlayerId, onState, onStatus }
       this.destroyed = false;
     }
 
     async start(preferredRoomCode = null) {
-      if (this.peer) {
-        try { this.peer.destroy(); } catch (_) {}
-        this.peer = null;
-      }
+      this._teardownTransportOnly();
       this.destroyed = false;
       this.onStatusChange({ status: "connecting", connectedPeers: 0, roomCode: null });
+
+      if (this.useLocalSignaling) {
+        return this._startLocalSignaling(preferredRoomCode);
+      }
+      return this._startPeerJsSignaling(preferredRoomCode);
+    }
+
+    async _startLocalSignaling(preferredRoomCode) {
+      const code = normalizeRoomCode(preferredRoomCode) || generateRoomCode(6);
+      this.onProgress("Starte lokalen WebRTC-Raum…");
+
+      const res = await signalFetch(
+        `./__tuneline_signal?action=create&room=${encodeURIComponent(code)}`,
+        { method: "POST" },
+        4000
+      );
+      if (this.destroyed) return null;
+      if (!res.ok || !res.data || !res.data.ok) {
+        const err = new Error("Lokaler WebRTC-Signaling-Server antwortet nicht.");
+        this.onStatusChange({ status: "error", connectedPeers: 0, roomCode: null });
+        this.onError(err);
+        throw err;
+      }
+
+      this.roomCode = code;
+      this._scheduleLocalPoll(50);
+      this.onStatusChange({ status: "online", connectedPeers: 0, roomCode: code });
+      this.onRoomReady(code);
+      return code;
+    }
+
+    _scheduleLocalPoll(delayMs = 320) {
+      if (this.destroyed || !this.roomCode) return;
+      if (this.localPollTimer) clearTimeout(this.localPollTimer);
+      this.localPollTimer = setTimeout(async () => {
+        this.localPollTimer = null;
+        if (this.destroyed || !this.roomCode) return;
+        try {
+          const res = await signalFetch(
+            `./__tuneline_signal?action=poll&room=${encodeURIComponent(this.roomCode)}&peer=host`,
+            { method: "GET" },
+            4000
+          );
+          if (this.destroyed) return;
+          if (res.ok && res.data && Array.isArray(res.data.messages)) {
+            for (const msg of res.data.messages) {
+              await this._handleLocalSignalMessage(msg);
+            }
+          }
+        } catch (_) {
+          // Ignore transient poll hiccup and retry on next cycle
+        }
+        if (!this.destroyed && this.roomCode) {
+          this._scheduleLocalPoll(320);
+        }
+      }, delayMs);
+    }
+
+    async _handleLocalSignalMessage(msg) {
+      if (!msg || typeof msg !== "object" || !msg.from) return;
+      const clientId = String(msg.from);
+
+      if (msg.type === "offer" && msg.sdp) {
+        // Tear down any previous connection attempt from this clientId
+        const prev = this.localPeers.get(clientId);
+        if (prev && prev.pc) {
+          try { prev.pc.close(); } catch (_) {}
+        }
+
+        const RTC = root.RTCPeerConnection || root.webkitRTCPeerConnection;
+        if (!RTC) return;
+        const pc = new RTC(LAN_ICE_CONFIG);
+        const peerRec = { pc, pendingIce: [], remoteReady: false };
+        this.localPeers.set(clientId, peerRec);
+
+        pc.onicecandidate = (ev) => {
+          if (this.destroyed || !this.roomCode || !ev.candidate) return;
+          signalFetch(
+            `./__tuneline_signal?action=send&room=${encodeURIComponent(this.roomCode)}&to=${encodeURIComponent(clientId)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ from: "host", type: "ice", candidate: ev.candidate })
+            },
+            4000
+          ).catch(() => {});
+        };
+
+        pc.ondatachannel = (ev) => {
+          const dc = ev.channel;
+          if (!dc) return;
+          this._attachNativeDataChannel(clientId, pc, dc);
+        };
+
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+            const existing = this.clients.get(clientId);
+            if (existing && existing.pc === pc && existing.onClose) {
+              existing.onClose();
+            }
+          }
+        };
+
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          peerRec.remoteReady = true;
+          while (peerRec.pendingIce.length > 0) {
+            const cand = peerRec.pendingIce.shift();
+            try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (_) {}
+          }
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await signalFetch(
+            `./__tuneline_signal?action=send&room=${encodeURIComponent(this.roomCode)}&to=${encodeURIComponent(clientId)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ from: "host", type: "answer", sdp: pc.localDescription })
+            },
+            4000
+          );
+        } catch (_) {
+          try { pc.close(); } catch (__) {}
+          this.localPeers.delete(clientId);
+        }
+        return;
+      }
+
+      if (msg.type === "ice" && msg.candidate) {
+        const peerRec = this.localPeers.get(clientId);
+        if (!peerRec) return;
+        if (!peerRec.remoteReady) {
+          peerRec.pendingIce.push(msg.candidate);
+        } else {
+          try { await peerRec.pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch (_) {}
+        }
+      }
+    }
+
+    _attachNativeDataChannel(clientId, pc, dc) {
+      let closedOnce = false;
+      const connAdapter = {
+        peer: clientId,
+        get open() { return dc.readyState === "open"; },
+        send(obj) {
+          if (dc.readyState === "open") {
+            dc.send(JSON.stringify(obj));
+          }
+        },
+        close() {
+          try { dc.close(); } catch (_) {}
+          try { pc.close(); } catch (_) {}
+        }
+      };
+
+      const entry = { conn: connAdapter, pc, playerId: null, onClose: null };
+      this.clients.set(clientId, entry);
+
+      const handleOpen = () => {
+        this._emitPeersCount();
+        this._sendStateToEntry(entry);
+      };
+
+      const handleClose = () => {
+        if (closedOnce) return;
+        closedOnce = true;
+        this._removeClientEntry(clientId, entry);
+        this.localPeers.delete(clientId);
+        try { pc.close(); } catch (_) {}
+      };
+      entry.onClose = handleClose;
+
+      dc.onopen = handleOpen;
+      dc.onmessage = (ev) => {
+        try {
+          const msg = typeof ev.data === "string" ? JSON.parse(ev.data) : null;
+          this._handleClientMessage(entry, msg);
+        } catch (_) {}
+      };
+      dc.onclose = handleClose;
+      dc.onerror = handleClose;
+
+      if (dc.readyState === "open") {
+        handleOpen();
+      }
+    }
+
+    async _startPeerJsSignaling(preferredRoomCode) {
+      this.onProgress("Lade WebRTC-Modul…");
       const PeerCtor = await loadPeerJs();
       if (this.destroyed) return null;
 
+      const maxAttempts = 2;
       let attempts = 0;
       const attemptOpen = (code) => new Promise((resolve, reject) => {
         const peerId = ROOM_PREFIX + code;
         let peer;
         try {
-          peer = new PeerCtor(peerId, { config: ICE_CONFIG, debug: 0 });
+          peer = new PeerCtor(peerId, {
+            host: "0.peerjs.com",
+            port: 443,
+            path: "/",
+            secure: true,
+            config: PUBLIC_ICE_CONFIG,
+            debug: 0
+          });
         } catch (err) {
           reject(err);
           return;
@@ -131,10 +356,10 @@
         };
 
         const openTimer = setTimeout(() => {
-          const timeoutErr = new Error("Signaling-Server antwortet nicht (Zeitüberschreitung).");
+          const timeoutErr = new Error("WebRTC-Signaling-Server antwortet nicht (Zeitüberschreitung).");
           timeoutErr.type = "timeout";
           failAttempt(timeoutErr);
-        }, 9000);
+        }, 5500);
 
         peer.on("open", () => {
           if (settled) return;
@@ -151,8 +376,6 @@
           }
         });
 
-        // Mobile browsers frequently close/disconnect a reused WebSocket handshake
-        // without emitting "error" — treat pre-open close/disconnect as retryable failure!
         peer.on("close", () => {
           if (!settled) {
             const closeErr = new Error("Verbindung zum Signaling-Server wurde vorzeitig geschlossen.");
@@ -172,9 +395,10 @@
 
       let chosenCode = normalizeRoomCode(preferredRoomCode) || generateRoomCode(6);
       let lastErr = null;
-      while (attempts < 4) {
+      while (attempts < maxAttempts) {
         if (this.destroyed) return null;
         attempts++;
+        this.onProgress(`Verbinde mit WebRTC-Server (Versuch ${attempts}/${maxAttempts})…`);
         try {
           const { peer, code } = await attemptOpen(chosenCode);
           if (this.destroyed) {
@@ -197,9 +421,9 @@
             errType === "disconnected" ||
             errType === "network" ||
             errType === "server-error";
-          if (retryable && attempts < 4 && !this.destroyed) {
+          if (retryable && attempts < maxAttempts && !this.destroyed) {
             chosenCode = generateRoomCode(6);
-            await new Promise((r) => setTimeout(r, 350));
+            await new Promise((r) => setTimeout(r, 300));
             continue;
           }
           break;
@@ -215,6 +439,51 @@
       throw finalErr;
     }
 
+    _handleClientMessage(entry, msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "hello") {
+        entry.playerId = msg.playerId || null;
+        if (entry.playerId) {
+          this.gameEngine.setPlayerConnected(entry.playerId, true);
+        }
+        this._sendStateToEntry(entry);
+        return;
+      }
+      if (msg.type === "rpc") {
+        const reqId = msg.reqId;
+        if (msg.body && msg.body.playerId) {
+          entry.playerId = msg.body.playerId;
+        }
+        const res = this.gameEngine.handleRpc(msg.path, msg.body, this.audioController);
+        if (res && res.ok && res.playerId) {
+          entry.playerId = res.playerId;
+        }
+        try {
+          entry.conn.send({
+            type: "rpc-res",
+            reqId,
+            ok: !!(res && res.ok),
+            data: res && res.ok ? res : null,
+            error: res && !res.ok ? (res.error || "Aktion fehlgeschlagen") : null
+          });
+        } catch (_) {}
+        this.broadcastState();
+      }
+    }
+
+    _removeClientEntry(peerId, expectedEntry) {
+      const current = this.clients.get(peerId);
+      if (current !== expectedEntry) return;
+      this.clients.delete(peerId);
+      if (current && current.playerId) {
+        const stillThere = Array.from(this.clients.values()).some((c) => c.playerId === current.playerId);
+        if (!stillThere) {
+          this.gameEngine.setPlayerConnected(current.playerId, false);
+        }
+      }
+      this._emitPeersCount();
+    }
+
     _bindPeerEvents(peer) {
       peer.on("connection", (conn) => {
         const entry = { conn, playerId: null };
@@ -226,48 +495,11 @@
         });
 
         conn.on("data", (msg) => {
-          if (!msg || typeof msg !== "object") return;
-          if (msg.type === "hello") {
-            entry.playerId = msg.playerId || null;
-            if (entry.playerId) {
-              this.gameEngine.setPlayerConnected(entry.playerId, true);
-            }
-            this._sendStateToEntry(entry);
-            return;
-          }
-          if (msg.type === "rpc") {
-            const reqId = msg.reqId;
-            if (msg.body && msg.body.playerId) {
-              entry.playerId = msg.body.playerId;
-            }
-            const res = this.gameEngine.handleRpc(msg.path, msg.body, this.audioController);
-            if (res && res.ok && res.playerId) {
-              entry.playerId = res.playerId;
-            }
-            try {
-              conn.send({
-                type: "rpc-res",
-                reqId,
-                ok: !!(res && res.ok),
-                data: res && res.ok ? res : null,
-                error: res && !res.ok ? (res.error || "Aktion fehlgeschlagen") : null
-              });
-            } catch (_) {}
-            this.broadcastState();
-          }
+          this._handleClientMessage(entry, msg);
         });
 
         const handleClose = () => {
-          const removed = this.clients.get(conn.peer);
-          this.clients.delete(conn.peer);
-          if (removed && removed.playerId) {
-            // Check if player still connected on another tab/connection
-            const stillThere = Array.from(this.clients.values()).some((c) => c.playerId === removed.playerId);
-            if (!stillThere) {
-              this.gameEngine.setPlayerConnected(removed.playerId, false);
-            }
-          }
-          this._emitPeersCount();
+          this._removeClientEntry(conn.peer, entry);
         };
 
         conn.on("close", handleClose);
@@ -286,8 +518,11 @@
     }
 
     _emitPeersCount() {
+      const online = this.useLocalSignaling
+        ? !this.destroyed
+        : !!(this.peer && !this.peer.disconnected);
       this.onStatusChange({
-        status: this.peer && !this.peer.disconnected ? "online" : "reconnecting",
+        status: online ? "online" : "reconnecting",
         connectedPeers: this.clients.size,
         roomCode: this.roomCode
       });
@@ -346,7 +581,6 @@
           };
           server.localSubscribers.add(sub);
           onStatus("online");
-          // Push initial snapshot immediately
           queueMicrotask(() => {
             if (server.localSubscribers.has(sub)) {
               const state = server.gameEngine.buildClientState(sub.getPlayerId(), server.audioController.state);
@@ -363,29 +597,54 @@
       };
     }
 
-    stop() {
-      this.destroyed = true;
+    _teardownTransportOnly() {
+      if (this.localPollTimer) {
+        clearTimeout(this.localPollTimer);
+        this.localPollTimer = null;
+      }
       for (const entry of this.clients.values()) {
         try { entry.conn.close(); } catch (_) {}
       }
       this.clients.clear();
-      this.localSubscribers.clear();
+      for (const rec of this.localPeers.values()) {
+        try { rec.pc.close(); } catch (_) {}
+      }
+      this.localPeers.clear();
       if (this.peer) {
         try { this.peer.destroy(); } catch (_) {}
         this.peer = null;
       }
+      if (this.useLocalSignaling && this.roomCode) {
+        const oldCode = this.roomCode;
+        signalFetch(
+          `./__tuneline_signal?action=close&room=${encodeURIComponent(oldCode)}`,
+          { method: "POST" },
+          2000
+        ).catch(() => {});
+      }
       this.roomCode = null;
+    }
+
+    stop() {
+      this.destroyed = true;
+      this.localSubscribers.clear();
+      this._teardownTransportOnly();
     }
   }
 
   class WebRtcPlayerTransport {
     constructor(roomCode, callbacks = {}) {
       this.roomCode = normalizeRoomCode(roomCode);
+      this.useLocalSignaling = !!callbacks.useLocalSignaling;
       this.onStatusChange = callbacks.onStatusChange || (() => {});
       this.onFatalError = callbacks.onFatalError || (() => {});
 
       this.peer = null;
+      this.pc = null;
+      this.dc = null;
       this.conn = null;
+      this.clientId = randomClientId();
+      this.localPollTimer = null;
       this.destroyed = false;
       this.reqSeq = 0;
       this.pending = new Map();
@@ -409,11 +668,218 @@
       }
       this.destroyed = false;
       this.onStatusChange("connecting", "Verbinde mit Raum " + this.roomCode + "…");
+
+      if (this.useLocalSignaling) {
+        return this._connectLocalSignaling();
+      }
+      return this._connectPeerJs();
+    }
+
+    _connectLocalSignaling() {
+      this._closeLocalPeerConnection();
+      const RTC = root.RTCPeerConnection || root.webkitRTCPeerConnection;
+      if (!RTC) {
+        return Promise.reject(new Error("Dieser Browser unterstützt kein WebRTC."));
+      }
+
+      return new Promise(async (resolve, reject) => {
+        let settled = false;
+        let closedOnce = false;
+        const clientId = randomClientId();
+        this.clientId = clientId;
+        const pc = new RTC(LAN_ICE_CONFIG);
+        this.pc = pc;
+        const dc = pc.createDataChannel("tuneline", { ordered: true });
+        this.dc = dc;
+
+        const connAdapter = {
+          get open() { return dc.readyState === "open"; },
+          send(obj) {
+            if (dc.readyState === "open") {
+              dc.send(JSON.stringify(obj));
+            }
+          },
+          close() {
+            try { dc.close(); } catch (_) {}
+            try { pc.close(); } catch (_) {}
+          }
+        };
+        this.conn = connAdapter;
+
+        const pendingIce = [];
+        let remoteReady = false;
+
+        const stopPolling = () => {
+          if (this.localPollTimer) {
+            clearTimeout(this.localPollTimer);
+            this.localPollTimer = null;
+          }
+        };
+
+        const fail = (msg) => {
+          stopPolling();
+          if (!settled) {
+            settled = true;
+            clearTimeout(openTimeout);
+            this._closeLocalPeerConnection();
+            reject(new Error(msg));
+          }
+        };
+
+        const openTimeout = setTimeout(() => {
+          fail(`Raum ${this.roomCode} antwortet nicht. Prüfe den Code oder ob der Host noch aktiv ist.`);
+        }, 9000);
+
+        pc.onicecandidate = (ev) => {
+          if (this.destroyed || !ev.candidate || this.pc !== pc) return;
+          signalFetch(
+            `./__tuneline_signal?action=send&room=${encodeURIComponent(this.roomCode)}&to=host`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ from: clientId, type: "ice", candidate: ev.candidate })
+            },
+            4000
+          ).catch(() => {});
+        };
+
+        dc.onopen = () => {
+          stopPolling();
+          clearTimeout(openTimeout);
+          this.reconnectAttempt = 0;
+          this.onStatusChange("online", "Verbunden mit Raum " + this.roomCode);
+          if (this.subscriber) this.subscriber.onStatus("online");
+          const pid = (root.TuneLineClient && root.TuneLineClient.getPlayerId()) ||
+            (this.subscriber && this.subscriber.playerId) || null;
+          try { connAdapter.send({ type: "hello", playerId: pid }); } catch (_) {}
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
+        };
+
+        dc.onmessage = (ev) => {
+          try {
+            const msg = typeof ev.data === "string" ? JSON.parse(ev.data) : null;
+            this._handleHostMessage(msg);
+          } catch (_) {}
+        };
+
+        const handleDisconnect = () => {
+          if (closedOnce) return;
+          closedOnce = true;
+          stopPolling();
+          if (!settled) {
+            fail("Datenkanal zum Host konnte nicht geöffnet werden.");
+            return;
+          }
+          this._rejectAllPending("Verbindung zum Host kurz unterbrochen…");
+          if (this.subscriber) this.subscriber.onStatus("offline");
+          this.onStatusChange("offline", "Verbindung unterbrochen – verbinde neu…");
+          this._scheduleReconnect();
+        };
+
+        dc.onclose = handleDisconnect;
+        dc.onerror = handleDisconnect;
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+            handleDisconnect();
+          }
+        };
+
+        try {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          const sendRes = await signalFetch(
+            `./__tuneline_signal?action=send&room=${encodeURIComponent(this.roomCode)}&to=host`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ from: clientId, type: "offer", sdp: pc.localDescription })
+            },
+            4500
+          );
+          if (this.destroyed) return;
+          if (sendRes.status === 404) {
+            fail(`Raum „${this.roomCode}“ wurde nicht gefunden. Bitte Code beim Host prüfen.`);
+            return;
+          }
+          if (!sendRes.ok) {
+            fail("Lokaler Host-Server ist nicht erreichbar. Bitte WLAN prüfen.");
+            return;
+          }
+
+          const pollLoop = async () => {
+            if (this.destroyed || settled || this.pc !== pc) return;
+            try {
+              const pollRes = await signalFetch(
+                `./__tuneline_signal?action=poll&room=${encodeURIComponent(this.roomCode)}&peer=${encodeURIComponent(clientId)}`,
+                { method: "GET" },
+                4000
+              );
+              if (this.destroyed || settled || this.pc !== pc) return;
+              if (pollRes.status === 404) {
+                fail(`Raum „${this.roomCode}“ wurde vom Host beendet.`);
+                return;
+              }
+              if (pollRes.ok && pollRes.data && Array.isArray(pollRes.data.messages)) {
+                for (const m of pollRes.data.messages) {
+                  if (m.type === "answer" && m.sdp && !remoteReady) {
+                    await pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+                    remoteReady = true;
+                    while (pendingIce.length > 0) {
+                      const c = pendingIce.shift();
+                      try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {}
+                    }
+                  } else if (m.type === "ice" && m.candidate) {
+                    if (!remoteReady) pendingIce.push(m.candidate);
+                    else {
+                      try { await pc.addIceCandidate(new RTCIceCandidate(m.candidate)); } catch (_) {}
+                    }
+                  }
+                }
+              }
+            } catch (_) {}
+            if (!this.destroyed && !settled && this.pc === pc) {
+              this.localPollTimer = setTimeout(pollLoop, 220);
+            }
+          };
+          pollLoop();
+        } catch (err) {
+          fail((err && err.message) || "WebRTC-Verbindung zum Host fehlgeschlagen.");
+        }
+      });
+    }
+
+    _closeLocalPeerConnection() {
+      if (this.localPollTimer) {
+        clearTimeout(this.localPollTimer);
+        this.localPollTimer = null;
+      }
+      if (this.dc) {
+        try { this.dc.close(); } catch (_) {}
+        this.dc = null;
+      }
+      if (this.pc) {
+        try { this.pc.close(); } catch (_) {}
+        this.pc = null;
+      }
+      this.conn = null;
+    }
+
+    async _connectPeerJs() {
       const PeerCtor = await loadPeerJs();
 
       return new Promise((resolve, reject) => {
         let settled = false;
-        const peer = new PeerCtor({ config: ICE_CONFIG, debug: 0 });
+        const peer = new PeerCtor({
+          host: "0.peerjs.com",
+          port: 443,
+          path: "/",
+          secure: true,
+          config: PUBLIC_ICE_CONFIG,
+          debug: 0
+        });
         this.peer = peer;
 
         const fail = (msg) => {
@@ -427,7 +893,7 @@
 
         const openTimeout = setTimeout(() => {
           fail(`Raum ${this.roomCode} antwortet nicht. Prüfe den Code oder ob der Host noch aktiv ist.`);
-        }, 14000);
+        }, 12000);
 
         peer.on("open", () => {
           this._openDataConnection(
@@ -467,6 +933,25 @@
       });
     }
 
+    _handleHostMessage(msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "state" && msg.state) {
+        this.lastState = msg.state;
+        if (this.subscriber) {
+          this.subscriber.onState(msg.state);
+        }
+        return;
+      }
+      if (msg.type === "rpc-res" && msg.reqId != null) {
+        const p = this.pending.get(msg.reqId);
+        if (!p) return;
+        this.pending.delete(msg.reqId);
+        clearTimeout(p.timer);
+        if (msg.ok) p.resolve(msg.data || { ok: true });
+        else p.reject(new Error(msg.error || "Aktion fehlgeschlagen"));
+      }
+    }
+
     _openDataConnection(onInitialOpen, onInitialFail) {
       if (this.destroyed || !this.peer || this.peer.destroyed) return;
       if (this.conn) {
@@ -488,22 +973,7 @@
       });
 
       conn.on("data", (msg) => {
-        if (!msg || typeof msg !== "object") return;
-        if (msg.type === "state" && msg.state) {
-          this.lastState = msg.state;
-          if (this.subscriber) {
-            this.subscriber.onState(msg.state);
-          }
-          return;
-        }
-        if (msg.type === "rpc-res" && msg.reqId != null) {
-          const p = this.pending.get(msg.reqId);
-          if (!p) return;
-          this.pending.delete(msg.reqId);
-          clearTimeout(p.timer);
-          if (msg.ok) p.resolve(msg.data || { ok: true });
-          else p.reject(new Error(msg.error || "Aktion fehlgeschlagen"));
-        }
+        this._handleHostMessage(msg);
       });
 
       conn.on("close", () => {
@@ -528,6 +998,12 @@
         this.reconnectTimer = null;
         if (this.destroyed) return;
         if (this.conn && this.conn.open) return;
+        if (this.useLocalSignaling) {
+          this._connectLocalSignaling().catch(() => {
+            if (!this.destroyed) this._scheduleReconnect();
+          });
+          return;
+        }
         if (!this.peer || this.peer.destroyed) {
           this.connect().catch(() => {});
           return;
@@ -598,6 +1074,7 @@
         this.reconnectTimer = null;
       }
       this._rejectAllPending("Raum verlassen.");
+      this._closeLocalPeerConnection();
       if (this.conn) {
         try { this.conn.close(); } catch (_) {}
         this.conn = null;

@@ -28,10 +28,10 @@ Nach dem Ablegen dreht sich die Karte für alle sichtbar um, zeigt Erscheinungsj
 
 ![TuneLine Host-Menü – QR-Code und Bühne](docs/screenshots/host-menu.png)
 
-### Playlists & Import (9 Decks + Deezer & CSV/Text)
-Neben 9 eingebauten Decks lassen sich öffentliche Deezer-Playlists und CSV-/Text-Listen direkt im Browser importieren.
+### Playlists & Import (8 Decks + Deezer & CSV/Text)
+Neben 8 eingebauten Decks lassen sich öffentliche Deezer-Playlists und CSV-/Text-Listen direkt im Browser importieren.
 
-![TuneLine Playlists – Deezer-Import und 9 eingebaute Decks](docs/screenshots/playlists.png)
+![TuneLine Playlists – Deezer-Import und eingebaute Decks](docs/screenshots/playlists.png)
 
 ---
 
@@ -41,7 +41,7 @@ Neben 9 eingebauten Decks lassen sich öffentliche Deezer-Playlists und CSV-/Tex
 - **Zwei Spielmodi** *(frei wählbar in Lobby & nach Spielende)*:
   - **🎲 Klassisch:** Reihum sortiert der aktive Spieler die verdeckte Karte ein; die anderen schauen live zu. Für Titel & Interpret gibt es bis zu +3 Extrapunkte.
   - **⚔️ Battle:** Alle starten mit derselben Startkarte und legen denselben Song gleichzeitig ein. Wer die Karte nochmal anhebt, gilt erst wieder als eingeloggt, sobald sie liegt – richtige und schnelle Tipps erhalten gestaffelte Speed-Extrapunkte.
-- **9 eingebaute Playlists (> 2.600 Songs):** Direkte 30-Sekunden-Hörproben ohne Login.
+- **8 eingebaute Playlists (> 2.300 Songs):** Direkte 30-Sekunden-Hörproben ohne Login.
 - **Eigene Playlists importieren:**
   - **Öffentliche Deezer-Links** (bis 500 Songs) mit automatischer Auslesung der echten Erscheinungsjahre & Anti-Best-Of-Korrektur.
   - **CSV- & Text-Import** (z. B. Exportify, Soundiiz, TuneMyMusic oder `Interpret - Titel (Jahr)`), inkl. nachträglichem Jahres-Editor.
@@ -54,7 +54,6 @@ Neben 9 eingebauten Decks lassen sich öffentliche Deezer-Playlists und CSV-/Tex
 | Playlist | Umfang | Beschreibung |
 | :--- | :---: | :--- |
 | **All-Time Kult-Hits** | 300 Songs | Legendäre Songs von 1939 bis 2026 |
-| **Hitster Classic (DE)** | 308 Songs | Kult-Klassiker der deutschen Classic-Edition |
 | **Pop-Hits 1950–Heute** | 300 Songs | Große Pop-Hits aus acht Jahrzehnten |
 | **Rock, Punk & Metal** | 300 Songs | Gitarren-Hymnen aus 8 Jahrzehnten |
 | **Deutsch-Pop, Schlager & NDW** | 300 Songs | Deutschsprachige Klassiker & Hits |
@@ -102,7 +101,7 @@ node --test tests/web-static.test.mjs
 │   ├── index.html              # Haupt-Oberfläche (Join, Lobby, Spieltisch, Reveal, Siegerehrung)
 │   ├── styles.css              # Spiel- & Karten-Styling inkl. 3D-Flip & Animationen
 │   ├── app.js                  # Spielclient, Drag & Drop, Timer, Wake Lock
-│   ├── decks/                  # 9 kuratierte JSON-Playlists + manifest.json
+│   ├── decks/                  # 8 kuratierte JSON-Playlists + manifest.json
 │   └── static/                 # Host-Engine, WebRTC (PeerJS), Audio-Player, Importer, Host-UI
 ├── scripts/host-local.mjs      # Zero-Dependency LAN-Host-Server für PC/Mac (ohne GitHub Pages)
 ├── app/                        # Android-Host-App mit eingebettetem lokalen WLAN-Webserver

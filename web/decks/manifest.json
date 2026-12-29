@@ -8,14 +8,6 @@
     "badgeIcon": "star"
   },
   {
-    "id": "deck_hitster_classic_de",
-    "file": "decks/deck_hitster_classic_de.json",
-    "name": "Hitster Classic (DE)",
-    "subtitle": "308 Kult-Klassiker der deutschen Classic-Edition",
-    "accentHex": "#F59E0B",
-    "badgeIcon": "classic"
-  },
-  {
     "id": "deck_pop_1950",
     "file": "decks/deck_pop_1950.json",
     "name": "Pop-Hits 1950–Heute",

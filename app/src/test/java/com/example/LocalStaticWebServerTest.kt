@@ -32,4 +32,12 @@ class LocalStaticWebServerTest {
         assertEquals("image/svg+xml", LocalStaticWebServer.mimeTypeForPath("icon.svg"))
         assertEquals("application/octet-stream", LocalStaticWebServer.mimeTypeForPath("file.bin"))
     }
+
+    @Test
+    fun parseQueryParams_andNormalizeRoomCode_workCleanly() {
+        val params = LocalStaticWebServer.parseQueryParams("action=send&room=k7-m4%20p9&to=host")
+        assertEquals("send", params["action"])
+        assertEquals("host", params["to"])
+        assertEquals("K7M4P9", LocalStaticWebServer.normalizeRoomCode(params["room"].orEmpty()))
+    }
 }
