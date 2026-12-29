@@ -18,7 +18,9 @@
   let lastStatusBanner = "";
   let spectatorMode = "active"; // "active" = live active player's cards, "mine" = my own cards
   let revealAnimTimers = [];
-  let eventSource = null;
+  const REVEAL_DISMISS_GUARD_MS = 1000;
+  let revealUnlockAtMs = 0;
+  let revealGuardTimer = null;
   let timerAnchorLocalMs = 0;
   let timerAnchorRemainingMs = 0;
   let timerTotalMs = 0;
@@ -491,6 +493,12 @@
       ghost.classList.remove("hidden", "over-slot");
       positionGhost(e.clientX, e.clientY);
       updateSlotHitTest(e.clientX, e.clientY);
+
+      // In Battle mode, picking up an already-locked card immediately marks it as "nicht eingeloggt"
+      // while the player is holding it. Only once placed down into a slot does it lock in again.
+      if (dragOriginSlot !== null && currentState && currentState.gameMode === "BATTLE") {
+        apiPost("/api/unplace", { playerId }).catch(() => {});
+      }
     });
 
     cardEl.addEventListener("pointermove", (e) => {
@@ -524,18 +532,25 @@
       clearDragHoverStyles();
       hoveredSlotIdx = null;
 
-      // Dropping a locked Battle card back onto its own slot keeps the original timestamp untouched
-      const movedToNewSlot = dropSlot !== null && (originSlot === null || dropSlot !== originSlot);
-      if (!cancelled && movedToNewSlot) {
+      // Because picking up a locked Battle card already unlogged it, dropping onto ANY valid slot
+      // (including its former originSlot) locks it back in; dropping outside keeps it unlogged.
+      const isBattleUnloggedDrag = originSlot !== null && currentState && currentState.gameMode === "BATTLE";
+      const shouldPlace = !cancelled && dropSlot !== null;
+      if (shouldPlace) {
         selectedSlot = null;
         $("confirmBar").classList.add("hidden");
         try {
           await apiPost("/api/place", { playerId, slotIndex: dropSlot });
         } catch (err) {
           showToast(err.message);
+          if (currentState) applyState(currentState);
         }
       } else {
         sendSlotPreviewIfClassic(null);
+        if (isBattleUnloggedDrag && currentState) {
+          lastRenderedBoardKey = "";
+          applyState(currentState);
+        }
       }
     };
 
@@ -633,7 +648,7 @@
         hoveredSlotIdx = targetIdx;
         clearDragHoverStyles();
         if (dragSourceEl) dragSourceEl.classList.add("drag-over-origin");
-        if (ghost) ghost.classList.remove("over-slot");
+        if (ghost) ghost.classList.add("over-slot");
       }
       return;
     }
@@ -655,55 +670,9 @@
     board.querySelectorAll(".battle-locked-card.drag-over-origin").forEach((el) => el.classList.remove("drag-over-origin"));
   }
 
-  // Pluggable Transport Layer:
-  // - Android LAN runtime uses local HTTP + SSE (/api/*)
-  // - Static GitHub Pages runtime injects WebRTC DataChannel or local Host Loopback via window.TuneLineClient.setTransport()
+  // Pluggable WebRTC / Local Host Loopback Transport injected via window.TuneLineClient.setTransport()
   let activeTransport = null;
   let transportUnsubscribe = null;
-
-  const lanHttpTransport = {
-    async post(path, body) {
-      const res = await fetch(path, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body || {})
-      });
-      const data = await res.json().catch(() => ({ ok: false }));
-      if (!res.ok || data.ok === false) {
-        throw new Error(data.error || "Aktion fehlgeschlagen");
-      }
-      return data;
-    },
-    subscribe(pid, onState, onStatus) {
-      if (eventSource) {
-        eventSource.close();
-        eventSource = null;
-      }
-      const query = pid ? `?playerId=${encodeURIComponent(pid)}` : "";
-      eventSource = new EventSource(`/api/events${query}`);
-      eventSource.onopen = () => onStatus("online");
-      eventSource.onmessage = (ev) => {
-        try { onState(JSON.parse(ev.data)); } catch (_) {}
-      };
-      eventSource.onerror = () => onStatus("offline");
-      return () => {
-        if (eventSource) {
-          eventSource.close();
-          eventSource = null;
-        }
-      };
-    },
-    async fetchState(pid) {
-      const query = pid ? `?playerId=${encodeURIComponent(pid)}` : "";
-      const res = await fetch(`/api/state${query}`, { cache: "no-store" });
-      if (!res.ok) throw new Error("Status nicht erreichbar");
-      return res.json();
-    }
-  };
-
-  if (window.TUNELINE_RUNTIME !== "static-webrtc") {
-    activeTransport = lanHttpTransport;
-  }
 
   async function apiPost(path, body) {
     if (!activeTransport) {
@@ -781,6 +750,7 @@
       lastActiveTurnKey = "";
       lastRevealSignature = "";
       lastStatusBanner = "";
+      clearRevealGuardTimer();
       setConnStatus("offline");
     },
     getPlayerId() {
@@ -857,6 +827,7 @@
 
     if (state.phase === "LOBBY") {
       clearRevealAnimTimers();
+      clearRevealGuardTimer();
       lastRevealSignature = "";
       lastActiveTurnKey = "";
       lastRenderedBoardKey = "";
@@ -868,11 +839,13 @@
         renderRevealOverlay(state, me);
       } else {
         clearRevealAnimTimers();
+        clearRevealGuardTimer();
         lastRevealSignature = "";
         $("revealOverlay").classList.add("hidden");
       }
     } else if (state.phase === "GAME_OVER") {
       clearRevealAnimTimers();
+      clearRevealGuardTimer();
       lastRevealSignature = "";
       $("revealOverlay").classList.add("hidden");
       renderGameOver(state, me);
@@ -1039,8 +1012,8 @@
       : audioStatus === "ERROR" ? "⚠"
       : "▶";
 
-    // Draggable Mystery Card Dock (hidden once Battle card is locked in timeline!)
-    $("mysteryDeckZone").classList.toggle("hidden", !isMyTurn);
+    // Draggable Mystery Card Dock (hidden once Battle card is locked or while actively dragging!)
+    $("mysteryDeckZone").classList.toggle("hidden", !isMyTurn || dragActive);
     $("placementModeBadge").classList.toggle("hidden", !isMyTurn);
 
     // Battle Locked Waiting Banner (shown after player submits in Battle mode until reveal)
@@ -1392,6 +1365,7 @@
     if (revSig === lastRevealSignature) return;
     lastRevealSignature = revSig;
     clearRevealAnimTimers();
+    startRevealGuardTimer();
 
     if (markWonForMe) {
       lastWonSongId = isCorrect ? song.id : "";
@@ -1442,6 +1416,33 @@
     }
   }
 
+  function clearRevealGuardTimer() {
+    if (revealGuardTimer) {
+      clearTimeout(revealGuardTimer);
+      revealGuardTimer = null;
+    }
+    revealUnlockAtMs = 0;
+  }
+
+  function updateRevealNextButtonGuard() {
+    const nextBtn = $("btnNextTurn");
+    if (!nextBtn) return;
+    const locked = performance.now() < revealUnlockAtMs;
+    nextBtn.disabled = locked;
+    nextBtn.classList.toggle("is-guard-locked", locked);
+  }
+
+  function startRevealGuardTimer() {
+    clearRevealGuardTimer();
+    revealUnlockAtMs = performance.now() + REVEAL_DISMISS_GUARD_MS;
+    updateRevealNextButtonGuard();
+    revealGuardTimer = setTimeout(() => {
+      revealGuardTimer = null;
+      revealUnlockAtMs = 0;
+      updateRevealNextButtonGuard();
+    }, REVEAL_DISMISS_GUARD_MS + 20);
+  }
+
   function renderRevealNextUpAndMode(state, me, canAdvance) {
     syncModeSwitchers(state);
     const nextUp = state.nextUp || null;
@@ -1467,12 +1468,6 @@
       }
     }
 
-    const modeWrap = $("revealModeSwitchWrap");
-    if (modeWrap) {
-      const showModeSwitch = !!state.canSwitchMode && canAdvance && !(nextUp && nextUp.gameEndsNext);
-      modeWrap.classList.toggle("hidden", !showModeSwitch);
-    }
-
     const nextBtn = $("btnNextTurn");
     if (nextUp && nextUp.gameEndsNext) {
       nextBtn.textContent = "Zur Siegerehrung →";
@@ -1482,6 +1477,7 @@
       nextBtn.textContent = "Nächster Zug →";
     }
     nextBtn.classList.toggle("hidden", !canAdvance);
+    updateRevealNextButtonGuard();
     $("waitHostNextNote").textContent = (nextUp && nextUp.nextGameMode === "BATTLE")
       ? "Warte auf den Host für die nächste Runde…"
       : "Warte auf den Host für den nächsten Zug…";
@@ -1878,6 +1874,7 @@
   };
 
   $("btnNextTurn").onclick = async () => {
+    if (performance.now() < revealUnlockAtMs) return;
     try { await apiPost("/api/next", { playerId }); } catch (err) { showToast(err.message); }
   };
 
@@ -1928,8 +1925,5 @@
     connectEvents();
     fetchStateFallback();
   }
-  setInterval(() => {
-    if (activeTransport === lanHttpTransport) fetchStateFallback();
-  }, 4000);
   requestAnimationFrame(animationLoop);
 })();

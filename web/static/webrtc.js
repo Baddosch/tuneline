@@ -39,11 +39,27 @@
         const script = document.createElement("script");
         script.src = PEERJS_URLS[idx++];
         script.async = true;
+        let done = false;
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          script.remove();
+          tryNext();
+        }, 8000);
         script.onload = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
           if (typeof root.Peer === "function") resolve(root.Peer);
-          else tryNext();
+          else {
+            script.remove();
+            tryNext();
+          }
         };
         script.onerror = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
           script.remove();
           tryNext();
         };
@@ -85,35 +101,79 @@
     }
 
     async start(preferredRoomCode = null) {
+      if (this.peer) {
+        try { this.peer.destroy(); } catch (_) {}
+        this.peer = null;
+      }
       this.destroyed = false;
       this.onStatusChange({ status: "connecting", connectedPeers: 0, roomCode: null });
       const PeerCtor = await loadPeerJs();
+      if (this.destroyed) return null;
 
       let attempts = 0;
       const attemptOpen = (code) => new Promise((resolve, reject) => {
         const peerId = ROOM_PREFIX + code;
-        const peer = new PeerCtor(peerId, { config: ICE_CONFIG, debug: 0 });
+        let peer;
+        try {
+          peer = new PeerCtor(peerId, { config: ICE_CONFIG, debug: 0 });
+        } catch (err) {
+          reject(err);
+          return;
+        }
         let settled = false;
+
+        const failAttempt = (err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(openTimer);
+          try { peer.destroy(); } catch (_) {}
+          reject(err);
+        };
+
+        const openTimer = setTimeout(() => {
+          const timeoutErr = new Error("Signaling-Server antwortet nicht (Zeitüberschreitung).");
+          timeoutErr.type = "timeout";
+          failAttempt(timeoutErr);
+        }, 9000);
 
         peer.on("open", () => {
           if (settled) return;
           settled = true;
+          clearTimeout(openTimer);
           resolve({ peer, code });
         });
 
         peer.on("error", (err) => {
           if (!settled) {
-            settled = true;
-            try { peer.destroy(); } catch (_) {}
-            reject(err);
+            failAttempt(err);
           } else if (err && err.type === "disconnected") {
             try { peer.reconnect(); } catch (_) {}
+          }
+        });
+
+        // Mobile browsers frequently close/disconnect a reused WebSocket handshake
+        // without emitting "error" — treat pre-open close/disconnect as retryable failure!
+        peer.on("close", () => {
+          if (!settled) {
+            const closeErr = new Error("Verbindung zum Signaling-Server wurde vorzeitig geschlossen.");
+            closeErr.type = "closed";
+            failAttempt(closeErr);
+          }
+        });
+
+        peer.on("disconnected", () => {
+          if (!settled) {
+            const discErr = new Error("Signaling-Verbindung unterbrochen.");
+            discErr.type = "disconnected";
+            failAttempt(discErr);
           }
         });
       });
 
       let chosenCode = normalizeRoomCode(preferredRoomCode) || generateRoomCode(6);
-      while (attempts < 5) {
+      let lastErr = null;
+      while (attempts < 4) {
+        if (this.destroyed) return null;
         attempts++;
         try {
           const { peer, code } = await attemptOpen(chosenCode);
@@ -128,16 +188,31 @@
           this.onRoomReady(code);
           return code;
         } catch (err) {
-          if (err && err.type === "unavailable-id") {
+          lastErr = err;
+          const errType = err && err.type ? err.type : "";
+          const retryable =
+            errType === "unavailable-id" ||
+            errType === "timeout" ||
+            errType === "closed" ||
+            errType === "disconnected" ||
+            errType === "network" ||
+            errType === "server-error";
+          if (retryable && attempts < 4 && !this.destroyed) {
             chosenCode = generateRoomCode(6);
+            await new Promise((r) => setTimeout(r, 350));
             continue;
           }
-          this.onStatusChange({ status: "error", connectedPeers: 0, roomCode: null });
-          this.onError(err);
-          throw err;
+          break;
         }
       }
-      throw new Error("Konnte keinen freien Raum-Code reservieren.");
+      const finalErr = new Error(
+        (lastErr && lastErr.type === "timeout")
+          ? "WebRTC-Server antwortet gerade nicht. Bitte Internetverbindung prüfen und erneut versuchen."
+          : ((lastErr && lastErr.message) || "Konnte keinen neuen WebRTC-Raum starten. Bitte erneut versuchen.")
+      );
+      this.onStatusChange({ status: "error", connectedPeers: 0, roomCode: null });
+      this.onError(finalErr);
+      throw finalErr;
     }
 
     _bindPeerEvents(peer) {
@@ -344,6 +419,8 @@
         const fail = (msg) => {
           if (!settled) {
             settled = true;
+            clearTimeout(openTimeout);
+            try { peer.destroy(); } catch (_) {}
             reject(new Error(msg));
           }
         };
@@ -362,23 +439,26 @@
               }
             },
             (errMsg) => {
-              clearTimeout(openTimeout);
               fail(errMsg);
             }
           );
         });
 
+        peer.on("close", () => {
+          if (!settled) {
+            fail("WebRTC-Verbindung wurde vorzeitig geschlossen. Bitte erneut versuchen.");
+          }
+        });
+
         peer.on("error", (err) => {
           const type = err && err.type ? err.type : "";
           if (type === "peer-unavailable") {
-            clearTimeout(openTimeout);
             const msg = `Raum „${this.roomCode}“ wurde nicht gefunden. Bitte Code beim Host prüfen.`;
             this.onStatusChange("offline", msg);
             fail(msg);
             return;
           }
           if (!settled) {
-            clearTimeout(openTimeout);
             fail("WebRTC-Verbindung fehlgeschlagen (" + (type || "Netzwerkfehler") + ").");
           } else {
             this._scheduleReconnect(1500);

@@ -33,6 +33,10 @@
   let activeImportTab = "deezer"; // "deezer" | "csv"
   let importState = { isImporting: false, processed: 0, total: 0, stage: "", error: null, success: null };
   let editingDeckId = null;
+  let hostStartSeq = 0;
+  let revealGuardUntilMs = 0;
+  let lastHostRevealSig = "";
+  let hostRevealGuardTimer = null;
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -172,10 +176,24 @@
       onclick: () => startAsWebHost()
     });
 
+    const statusChildren = [statusMsg || ""];
+    if (busy) {
+      statusChildren.push(el("button", {
+        type: "button",
+        className: "tl-btn tl-btn-soft tl-btn-sm",
+        style: "margin-left:10px;",
+        text: "Abbrechen",
+        onclick: () => {
+          hostStartSeq++;
+          cleanupSession();
+          role = "launcher";
+          renderLauncher(prefillCode, "Abgebrochen – du kannst es jederzeit erneut versuchen.", false, false);
+        }
+      }));
+    }
     const statusBox = el("div", {
-      className: "tl-launcher-status" + (statusMsg ? (isError ? " error" : "") : " hidden"),
-      text: statusMsg || ""
-    });
+      className: "tl-launcher-status" + (statusMsg ? (isError ? " error" : "") : " hidden")
+    }, statusChildren);
 
     const card = el("div", { className: "tl-launcher-card" }, [
       el("div", { className: "tl-launcher-header" }, [
@@ -214,13 +232,42 @@
     if (overlay) overlay.classList.add("hidden");
   }
 
+  function syncHostRevealGuard(st) {
+    if (!st || st.phase !== "TURN_REVEALED") {
+      if (hostRevealGuardTimer) {
+        clearTimeout(hostRevealGuardTimer);
+        hostRevealGuardTimer = null;
+      }
+      revealGuardUntilMs = 0;
+      lastHostRevealSig = "";
+      return;
+    }
+    const sig = st.battleReveal
+      ? `B_${st.roundNumber}_${st.battleReveal.song.id}`
+      : (st.reveal ? `C_${st.roundNumber}_${st.reveal.song.id}_${st.reveal.playerId}` : "");
+    if (sig && sig !== lastHostRevealSig) {
+      lastHostRevealSig = sig;
+      revealGuardUntilMs = performance.now() + 1000;
+      if (hostRevealGuardTimer) clearTimeout(hostRevealGuardTimer);
+      hostRevealGuardTimer = setTimeout(() => {
+        hostRevealGuardTimer = null;
+        revealGuardUntilMs = 0;
+        renderHostDrawerIfOpen();
+      }, 1020);
+    }
+  }
+
   async function startAsWebHost() {
+    const startId = ++hostStartSeq;
+    cleanupSession();
     try {
       renderLauncher("", "Lade alle 9 Musik-Playlists & erstelle WebRTC-Raum…", false, true);
 
       if (builtInDecks.length === 0) {
         builtInDecks = await root.TuneLineImporter.loadBuiltInDecks();
       }
+      if (startId !== hostStartSeq) return;
+
       customDecks = root.TuneLineImporter.loadCustomDecks();
       allDecks = builtInDecks.concat(customDecks);
 
@@ -248,7 +295,8 @@
             audioController.stop();
           }
         },
-        onStateChanged: () => {
+        onStateChanged: (nextState) => {
+          syncHostRevealGuard(nextState);
           if (hostServer) hostServer.broadcastState();
           renderHostDock();
           renderHostDrawerIfOpen();
@@ -270,11 +318,18 @@
           renderHostDrawerIfOpen();
         },
         onError: (err) => {
-          showToast("WebRTC-Fehler: " + (err && err.message ? err.message : "Verbindung prüfen"));
+          if (role === "host") {
+            showToast("WebRTC-Fehler: " + (err && err.message ? err.message : "Verbindung prüfen"));
+          }
         }
       });
 
       const roomCode = await hostServer.start();
+      if (startId !== hostStartSeq || !roomCode) {
+        cleanupSession();
+        return;
+      }
+
       role = "host";
       hideLauncher();
 
@@ -295,6 +350,7 @@
       renderHostDock();
       showToast(`Raum ${roomCode} aktiv – QR-Code zum Einladen öffnen!`);
     } catch (err) {
+      if (startId !== hostStartSeq) return;
       cleanupSession();
       renderLauncher("", err.message || "Raum konnte nicht gestartet werden.", true, false);
     }
@@ -359,6 +415,7 @@
     }
     gameEngine = null;
     hostStatus = { status: "idle", connectedPeers: 0, roomCode: null };
+    syncHostRevealGuard(null);
     if (root.TuneLineClient) {
       root.TuneLineClient.disconnectTransport();
     }
@@ -609,8 +666,8 @@
       ])
     ]));
 
-    // Card 2: Mode Switch & Match Controls
-    const canSwitch = st.phase !== "TURN_ACTIVE";
+    // Card 2: Mode Switch & Match Controls (Mode switch ONLY when no game is active!)
+    const canSwitch = st.phase === "LOBBY" || st.phase === "GAME_OVER";
     const actionBtns = [];
     if (st.phase === "LOBBY") {
       actionBtns.push(el("button", {
@@ -649,12 +706,15 @@
         }
       }));
     } else if (st.phase === "TURN_REVEALED") {
+      const guardLocked = performance.now() < revealGuardUntilMs;
       actionBtns.push(el("button", {
         type: "button",
         className: "tl-btn tl-btn-coral",
         style: "flex:1;",
+        disabled: guardLocked,
         text: "▶ Nächster Zug",
         onclick: () => {
+          if (performance.now() < revealGuardUntilMs) return;
           audioController.unlockFromGesture();
           const res = gameEngine.nextTurn(null);
           if (!res.ok) showToast(res.error);
@@ -1107,6 +1167,19 @@
     // Also observe body ios-focus-mode class changes
     const obs = new MutationObserver(syncFullscreenBodyClass);
     obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+    // Release PeerJS signaling sockets cleanly on mobile page unload / bfcache transitions
+    window.addEventListener("pagehide", () => {
+      hostStartSeq++;
+      cleanupSession();
+      role = "launcher";
+    });
+    window.addEventListener("pageshow", (ev) => {
+      if (ev && ev.persisted && role === "launcher") {
+        cleanupSession();
+        renderLauncher();
+      }
+    });
 
     // Check URL ?room=XXXXXX for instant QR-Code join!
     const params = new URLSearchParams(window.location.search);

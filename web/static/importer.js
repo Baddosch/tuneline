@@ -39,8 +39,27 @@
 
   function extractYearFromDateString(raw) {
     if (!raw) return null;
-    const m = String(raw).match(/(19[3-9][0-9]|20[0-1][0-9]|202[0-9])/);
+    const m = String(raw).match(/(19[2-9][0-9]|20[0-2][0-9])/);
     return m ? parseInt(m[1], 10) : null;
+  }
+
+  function delayMs(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 10000, fetchFn = null) {
+    const fn = fetchFn || (typeof fetch === "function" ? fetch : null);
+    if (!fn) throw new Error("Fetch API nicht verfügbar.");
+    if (typeof AbortController === "undefined") {
+      return fn(url, options);
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fn(url, Object.assign({}, options, { signal: ctrl.signal }));
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   function extractDeezerPlaylistId(rawInput) {
@@ -240,13 +259,13 @@
   }
 
   async function loadBuiltInDecks() {
-    const res = await fetch("./decks/manifest.json", { cache: "no-cache" });
+    const res = await fetchWithTimeout("./decks/manifest.json", { cache: "no-cache" }, 10000);
     if (!res.ok) throw new Error("Konnte Playlist-Katalog nicht laden.");
     const manifest = await res.json();
 
     const loaded = await Promise.all(
       manifest.map(async (entry) => {
-        const dRes = await fetch(`./${entry.file}`, { cache: "force-cache" });
+        const dRes = await fetchWithTimeout(`./${entry.file}`, { cache: "force-cache" }, 10000);
         if (!dRes.ok) return null;
         const arr = await dRes.json();
         const songs = arr.map((obj, idx) => ({
@@ -337,38 +356,193 @@
     try { localStorage.setItem(ACTIVE_DECK_KEY, id); } catch (_) {}
   }
 
-  async function findEarliestItunesOriginalYear(title, artist) {
-    const fetchJsonp = root.TuneLineAudio && root.TuneLineAudio.fetchJsonp;
+  async function fetchDeezerJsonpWithRetry(fetchJsonp, url, rateState) {
     if (!fetchJsonp) return null;
-    try {
-      const baseTitle = cleanBaseTitle(title);
-      const primaryArtist = primaryArtistName(artist);
-      const term = encodeURIComponent(`${primaryArtist} ${baseTitle}`);
-      const data = await fetchJsonp(`https://itunes.apple.com/search?term=${term}&media=music&entity=song&limit=12`);
-      const items = (data && Array.isArray(data.results)) ? data.results : [];
-      const expectedKey = normalizeTrackKey(primaryArtist, baseTitle);
-      let earliest = null;
-      let fallbackEarliest = null;
-      for (const item of items) {
-        if (!item || !item.releaseDate) continue;
-        const y = extractYearFromDateString(item.releaseDate);
-        if (!y || y < 1935 || y > 2026) continue;
-        const key = normalizeTrackKey(item.artistName, item.trackName);
-        if (key !== expectedKey) continue;
-        if (!fallbackEarliest || y < fallbackEarliest) fallbackEarliest = y;
-        if (!isLikelyCompilationOrRemaster(item.collectionName, item.trackName)) {
-          if (!earliest || y < earliest) earliest = y;
+    const minSpacingMs = rateState && typeof rateState.deezerSpacingMs === "number"
+      ? rateState.deezerSpacingMs
+      : 115;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (rateState && minSpacingMs > 0) {
+        const elapsed = Date.now() - (rateState.lastDeezerMs || 0);
+        if (elapsed < minSpacingMs) {
+          await delayMs(minSpacingMs - elapsed);
+        }
+        rateState.lastDeezerMs = Date.now();
+      }
+      try {
+        const data = await fetchJsonp(url);
+        if (data && data.error && Number(data.error.code) === 4) {
+          // Deezer quota limit exceeded (50 req / 5s) -> back off and retry cleanly
+          await delayMs(1300 * (attempt + 1));
+          continue;
+        }
+        return data;
+      } catch (_) {
+        if (attempt < 2) {
+          await delayMs(450 * (attempt + 1));
         }
       }
-      return earliest || fallbackEarliest;
+    }
+    return null;
+  }
+
+  async function lookupDeezerAlbumYear(albumId, fetchJsonp, albumYearCache, rateState) {
+    if (!albumId || !fetchJsonp) return null;
+    if (albumYearCache.has(albumId)) {
+      return albumYearCache.get(albumId);
+    }
+    const albumData = await fetchDeezerJsonpWithRetry(
+      fetchJsonp,
+      `https://api.deezer.com/album/${encodeURIComponent(albumId)}?output=jsonp`,
+      rateState
+    );
+    const y = albumData ? extractYearFromDateString(albumData.release_date) : null;
+    const validYear = (y && y >= 1920 && y <= 2029) ? y : null;
+    albumYearCache.set(albumId, validYear);
+    return validYear;
+  }
+
+  async function queryItunesSearch(term, limit, fetchJsonp, fetchFn, rateState) {
+    if (rateState && rateState.itunesCooldownUntil && Date.now() < rateState.itunesCooldownUntil) {
+      return [];
+    }
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=${limit}`;
+    const fn = fetchFn || (typeof fetch === "function" ? fetch : null);
+    if (fn) {
+      try {
+        const res = await fetchWithTimeout(url, { cache: "no-store" }, 7000, fn);
+        if (res.status === 403 || res.status === 429) {
+          if (rateState) rateState.itunesCooldownUntil = Date.now() + 25000;
+          return [];
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.results)) return data.results;
+        }
+      } catch (_) {
+        // Fall through to JSONP fallback when CORS fetch is blocked
+      }
+    }
+    if (!fetchJsonp) return [];
+    try {
+      const data = await fetchJsonp(url);
+      return (data && Array.isArray(data.results)) ? data.results : [];
     } catch (_) {
-      return null;
+      return [];
     }
   }
 
-  async function enrichCandidates(candidates, builtInDecks, deckPrefix, onProgress) {
+  async function findItunesTrackMeta(title, artist, fetchJsonp, fetchFn, rateState) {
+    const baseTitle = cleanBaseTitle(title);
+    const primaryArtist = primaryArtistName(artist);
+    const term = `${primaryArtist === "Unbekannt" ? "" : primaryArtist} ${baseTitle}`.trim();
+    if (!term) return null;
+
+    const items = await queryItunesSearch(term, 12, fetchJsonp, fetchFn, rateState);
+    if (!items.length) return null;
+
+    const expectedKey = normalizeTrackKey(primaryArtist, baseTitle);
+    let earliestOriginal = null;
+    let earliestAny = null;
+    let bestPreviewItem = null;
+
+    for (const item of items) {
+      if (!item) continue;
+      const key = normalizeTrackKey(item.artistName, item.trackName);
+      const isExact = key === expectedKey;
+      if (!bestPreviewItem && isExact && item.previewUrl) bestPreviewItem = item;
+
+      const y = extractYearFromDateString(item.releaseDate);
+      if (!y || y < 1920 || y > 2029) continue;
+
+      if (isExact) {
+        if (!earliestAny || y < earliestAny) earliestAny = y;
+        if (!isLikelyCompilationOrRemaster(item.collectionName, item.trackName)) {
+          if (!earliestOriginal || y < earliestOriginal) earliestOriginal = y;
+        }
+      }
+    }
+
+    if (!bestPreviewItem) {
+      bestPreviewItem = items.find((it) => it && it.previewUrl) || items[0];
+    }
+    const fallbackYear = bestPreviewItem ? extractYearFromDateString(bestPreviewItem.releaseDate) : null;
+
+    return {
+      year: earliestOriginal || earliestAny || fallbackYear || null,
+      itunesTrackId: bestPreviewItem && bestPreviewItem.trackId ? Number(bestPreviewItem.trackId) : null,
+      previewUrl: bestPreviewItem && bestPreviewItem.previewUrl ? bestPreviewItem.previewUrl : null,
+      albumTitle: bestPreviewItem && bestPreviewItem.collectionName ? bestPreviewItem.collectionName : ""
+    };
+  }
+
+  async function findEarliestDeezerOriginalYear(title, artist, fetchJsonp, albumYearCache, rateState) {
+    if (!fetchJsonp) return null;
+    const baseTitle = cleanBaseTitle(title);
+    const primaryArtist = primaryArtistName(artist);
+    if (!baseTitle) return null;
+
+    const q = primaryArtist && primaryArtist !== "Unbekannt"
+      ? `artist:"${primaryArtist}" track:"${baseTitle}"`
+      : baseTitle;
+    const data = await fetchDeezerJsonpWithRetry(
+      fetchJsonp,
+      `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=8&output=jsonp`,
+      rateState
+    );
+    const items = (data && Array.isArray(data.data)) ? data.data : [];
+    if (!items.length) return null;
+
+    const expectedKey = normalizeTrackKey(primaryArtist, baseTitle);
+    const albumIds = [];
+    const seenAlbums = new Set();
+
+    // Prioritize exact-title non-compilation albums first
+    for (const item of items) {
+      if (!item || !item.album || !item.album.id) continue;
+      const key = normalizeTrackKey(item.artist && item.artist.name, item.title || item.title_short);
+      if (primaryArtist !== "Unbekannt" && key !== expectedKey) continue;
+      if (isLikelyCompilationOrRemaster(item.album.title, item.title)) continue;
+      const aid = Number(item.album.id);
+      if (!seenAlbums.has(aid)) {
+        seenAlbums.add(aid);
+        albumIds.push(aid);
+      }
+    }
+
+    // Fallback: include any matching track's album if all looked like compilations
+    if (albumIds.length === 0) {
+      for (const item of items.slice(0, 3)) {
+        if (!item || !item.album || !item.album.id) continue;
+        const aid = Number(item.album.id);
+        if (!seenAlbums.has(aid)) {
+          seenAlbums.add(aid);
+          albumIds.push(aid);
+        }
+      }
+    }
+
+    let earliest = null;
+    for (const aid of albumIds.slice(0, 3)) {
+      const y = await lookupDeezerAlbumYear(aid, fetchJsonp, albumYearCache, rateState);
+      if (y && (!earliest || y < earliest)) {
+        earliest = y;
+      }
+    }
+    return earliest;
+  }
+
+  async function enrichCandidates(candidates, builtInDecks, deckPrefix, onProgress, deps = {}) {
     const localIndex = buildLocalCatalogIndex(builtInDecks);
-    const fetchJsonp = root.TuneLineAudio && root.TuneLineAudio.fetchJsonp;
+    const fetchJsonp = deps.fetchJsonp || (root.TuneLineAudio && root.TuneLineAudio.fetchJsonp) || null;
+    const fetchFn = deps.fetchFn || (typeof fetch === "function" ? fetch : null);
+    const albumYearCache = new Map();
+    const rateState = {
+      lastDeezerMs: 0,
+      deezerSpacingMs: typeof deps.deezerSpacingMs === "number" ? deps.deezerSpacingMs : 115,
+      itunesCooldownUntil: 0
+    };
     const songs = [];
     const total = candidates.length;
 
@@ -395,37 +569,63 @@
 
       let year = c.sourceYear || null;
       let deezerTrackId = c.deezerTrackId || null;
+      let deezerAlbumId = c.deezerAlbumId || null;
       let itunesTrackId = null;
       let previewUrl = null;
       let albumTitle = c.album || "";
 
-      // Lookup metadata via iTunes JSONP if year missing or compilation suspected or no pinned Deezer ID
-      const suspectComp = isLikelyCompilationOrRemaster(albumTitle, c.title);
-      if (fetchJsonp && (!year || suspectComp || !deezerTrackId)) {
-        try {
-          const baseTitle = cleanBaseTitle(c.title);
-          const primaryArtist = primaryArtistName(c.artist);
-          const term = encodeURIComponent(`${primaryArtist === "Unbekannt" ? "" : primaryArtist} ${baseTitle}`.trim());
-          const data = await fetchJsonp(`https://itunes.apple.com/search?term=${term}&media=music&entity=song&limit=8`);
-          const items = (data && Array.isArray(data.results)) ? data.results : [];
-          const match = items.find((it) => it && it.previewUrl) || items[0];
-          if (match) {
-            if (!deezerTrackId && match.trackId) itunesTrackId = Number(match.trackId);
-            if (!deezerTrackId && match.previewUrl) previewUrl = match.previewUrl;
-            const matchYear = extractYearFromDateString(match.releaseDate);
-            if (!albumTitle && match.collectionName) albumTitle = match.collectionName;
-            if (!year && matchYear) year = matchYear;
-            if (matchYear && year && matchYear < year && !isLikelyCompilationOrRemaster(match.collectionName, match.trackName)) {
-              year = matchYear;
+      // Stage 1: Resolve real release_date directly from Deezer /track/{id} and /album/{id}
+      // (Deezer /playlist/{id}/tracks omits release_date on every item!)
+      if (deezerTrackId && fetchJsonp) {
+        if (!year && deezerAlbumId && albumYearCache.has(deezerAlbumId)) {
+          const cachedAlbumYear = albumYearCache.get(deezerAlbumId);
+          if (cachedAlbumYear) year = cachedAlbumYear;
+        }
+        if (!year) {
+          const trackData = await fetchDeezerJsonpWithRetry(
+            fetchJsonp,
+            `https://api.deezer.com/track/${encodeURIComponent(deezerTrackId)}?output=jsonp`,
+            rateState
+          );
+          if (trackData && !trackData.error) {
+            const tYear = extractYearFromDateString(trackData.release_date);
+            const aYear = extractYearFromDateString(trackData.album && trackData.album.release_date);
+            const resolved = (tYear && aYear) ? Math.min(tYear, aYear) : (tYear || aYear);
+            if (resolved) year = resolved;
+            if (trackData.album) {
+              if (!albumTitle && trackData.album.title) albumTitle = trackData.album.title;
+              if (!deezerAlbumId && trackData.album.id) deezerAlbumId = Number(trackData.album.id);
+              if (deezerAlbumId && aYear) {
+                albumYearCache.set(deezerAlbumId, aYear);
+              }
             }
           }
-        } catch (_) {}
+        }
+        if (!year && deezerAlbumId) {
+          const aYear = await lookupDeezerAlbumYear(deezerAlbumId, fetchJsonp, albumYearCache, rateState);
+          if (aYear) year = aYear;
+        }
       }
 
-      if (suspectComp || (year && year >= 1995 && isLikelyCompilationOrRemaster(albumTitle, c.title))) {
-        const earliest = await findEarliestItunesOriginalYear(c.title, c.artist);
-        if (earliest && (!year || earliest < year)) {
-          year = earliest;
+      // Stage 2: CSV/Text tracks without Deezer year OR Anti-Best-Of check for compilations/remasters
+      const suspectComp = isLikelyCompilationOrRemaster(albumTitle, c.title);
+      if (!year || suspectComp || !deezerTrackId) {
+        const itunesMeta = await findItunesTrackMeta(c.title, c.artist, fetchJsonp, fetchFn, rateState);
+        if (itunesMeta) {
+          if (!deezerTrackId && itunesMeta.itunesTrackId) itunesTrackId = itunesMeta.itunesTrackId;
+          if (!deezerTrackId && itunesMeta.previewUrl) previewUrl = itunesMeta.previewUrl;
+          if (!albumTitle && itunesMeta.albumTitle) albumTitle = itunesMeta.albumTitle;
+          if (itunesMeta.year && (!year || itunesMeta.year < year)) {
+            year = itunesMeta.year;
+          }
+        }
+      }
+
+      // Stage 3: Deezer Search fallback when year is still missing or compilation needs earlier album
+      if (fetchJsonp && (!year || suspectComp)) {
+        const earliestDz = await findEarliestDeezerOriginalYear(c.title, c.artist, fetchJsonp, albumYearCache, rateState);
+        if (earliestDz && (!year || earliestDz < year)) {
+          year = earliestDz;
         }
       }
 
@@ -446,12 +646,12 @@
     return songs;
   }
 
-  async function importDeezerPlaylist(rawUrl, builtInDecks, onProgress) {
+  async function importDeezerPlaylist(rawUrl, builtInDecks, onProgress, deps = {}) {
     const playlistId = extractDeezerPlaylistId(rawUrl);
     if (!playlistId) {
       throw new Error("Bitte einen gültigen öffentlichen Deezer-Playlist-Link einfügen.");
     }
-    const fetchJsonp = root.TuneLineAudio && root.TuneLineAudio.fetchJsonp;
+    const fetchJsonp = deps.fetchJsonp || (root.TuneLineAudio && root.TuneLineAudio.fetchJsonp);
     if (!fetchJsonp) throw new Error("JSONP-Client nicht geladen.");
 
     if (onProgress) onProgress({ processed: 0, total: 0, stage: "Lade Deezer-Playlist…" });
@@ -485,7 +685,8 @@
             artist,
             album: item.album && item.album.title ? item.album.title : "",
             sourceYear: extractYearFromDateString(item.release_date || (item.album && item.album.release_date)),
-            deezerTrackId: item.id ? Number(item.id) : null
+            deezerTrackId: item.id ? Number(item.id) : null,
+            deezerAlbumId: item.album && item.album.id ? Number(item.album.id) : null
           });
           if (candidates.length >= MAX_IMPORT_SONGS) break;
         }
@@ -499,7 +700,7 @@
     }
 
     const deckId = `dz_${playlistId}_${Date.now().toString(36)}`;
-    const songs = await enrichCandidates(candidates, builtInDecks, deckId, onProgress);
+    const songs = await enrichCandidates(candidates, builtInDecks, deckId, onProgress, deps);
     const deck = {
       id: deckId,
       name: playlistTitle,
@@ -553,6 +754,7 @@
     saveHostSettings,
     loadSavedActiveDeckId,
     saveActiveDeckId,
+    enrichCandidates,
     importDeezerPlaylist,
     importCsvOrTextPlaylist
   };

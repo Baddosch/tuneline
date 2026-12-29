@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>TuneLine – Musik-Zeitachsen-Spiel</title>
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./static/host-ui.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -302,14 +303,6 @@
 
           <div id="revealNextUpBanner" class="next-up-banner hidden" aria-live="polite"></div>
 
-          <div id="revealModeSwitchWrap" class="mode-switch-compact hidden">
-            <span class="mode-switch-label">Nächste Runde als</span>
-            <div class="mode-seg mode-seg-sm" role="group" aria-label="Modus für nächste Runde wechseln">
-              <button type="button" class="mode-seg-btn active" data-mode-switch="CLASSIC">🎲 Klassisch</button>
-              <button type="button" class="mode-seg-btn" data-mode-switch="BATTLE">⚔️ Battle</button>
-            </div>
-          </div>
-
           <button id="btnNextTurn" class="btn-primary btn-full" type="button">Nächster Zug →</button>
           <div id="waitHostNextNote" class="muted center-text hidden">Warte auf den Host für den nächsten Zug…</div>
         </div>
@@ -386,18 +379,7 @@
     <div id="toast" class="toast hidden" role="status"></div>
   </div>
 
-  <script src="./tuneline-env.js"></script>
   <script src="./app.js"></script>
-  <script>
-    if (window.TUNELINE_RUNTIME === "static-webrtc") {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = "./static/host-ui.css";
-      document.head.appendChild(link);
-      const boot = document.createElement("script");
-      boot.src = "./static/bootstrap.js";
-      document.body.appendChild(boot);
-    }
-  </script>
+  <script src="./static/bootstrap.js"></script>
 </body>
 </html>

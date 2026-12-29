@@ -192,11 +192,8 @@
       if (upper !== "CLASSIC" && upper !== "BATTLE") {
         return { ok: false, error: "Ungültiger Spielmodus." };
       }
-      if (this.state.phase === "TURN_ACTIVE") {
-        return { ok: false, error: "Während eines laufenden Zugs kann der Modus nicht gewechselt werden." };
-      }
-      if (this.state.phase === "TURN_REVEALED" && requesterPlayerId && !this.state.settings.allowActivePlayerBonusCheck) {
-        return { ok: false, error: "Nur der Host kann den Modus zwischen den Runden wechseln." };
+      if (this.state.phase !== "LOBBY" && this.state.phase !== "GAME_OVER") {
+        return { ok: false, error: "Der Spielmodus kann nur geändert werden, wenn gerade kein Spiel aktiv ist." };
       }
       if (this.state.settings.gameMode === upper) {
         return { ok: true };
@@ -475,6 +472,22 @@
 
       this._stopTimer();
       this._resolvePlacement(active, song, Number(slotIndex), false);
+      return { ok: true };
+    }
+
+    unplaceBattleCard(playerId) {
+      if (this.state.phase !== "TURN_ACTIVE") {
+        return { ok: true };
+      }
+      if (this.state.settings.gameMode !== "BATTLE") {
+        return { ok: true };
+      }
+      if (!playerId || !this.state.battleSubmissions[playerId]) {
+        return { ok: true };
+      }
+      const updatedSubs = Object.assign({}, this.state.battleSubmissions);
+      delete updatedSubs[playerId];
+      this._commit({ battleSubmissions: updatedSubs });
       return { ok: true };
     }
 
@@ -842,7 +855,7 @@
         version: st.stateVersion,
         phase: st.phase,
         gameMode: st.settings.gameMode,
-        canSwitchMode: st.phase !== "TURN_ACTIVE",
+        canSwitchMode: st.phase === "LOBBY" || st.phase === "GAME_OVER",
         activeDeckName: st.activeDeckName,
         totalSongsInDeck: st.totalSongsInDeck,
         remainingSongsInDeck: st.remainingSongsInDeck,
@@ -948,6 +961,8 @@
           return { ok: true };
         case "/api/place":
           return this.placeCard(req.playerId, req.slotIndex);
+        case "/api/unplace":
+          return this.unplaceBattleCard(req.playerId);
         case "/api/bonus":
           return this.setBonusConfirmation(req.playerId || null, !!req.titleGuessed, !!req.artistGuessed);
         case "/api/next":
