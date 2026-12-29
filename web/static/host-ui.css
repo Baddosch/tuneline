@@ -52,16 +52,15 @@
 }
 
 .tl-launcher-disc {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #FF4D6D, #FF758F);
-  color: #FFFFFF;
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  font-weight: 800;
-  box-shadow: 0 8px 20px rgba(255, 77, 109, 0.28);
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  display: block;
+  object-fit: cover;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #F8245B;
+  box-shadow: 0 8px 20px rgba(248, 36, 91, 0.28);
 }
 
 .tl-launcher-title {

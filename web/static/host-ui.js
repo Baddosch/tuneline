@@ -443,7 +443,14 @@
     const cardChildren = [
       el("div", { className: "tl-launcher-header" }, [
         el("div", { className: "tl-launcher-brand" }, [
-          el("div", { className: "tl-launcher-disc", text: "◉" }),
+          el("img", {
+            className: "tl-launcher-disc",
+            src: "./static/tuneline-animated.svg",
+            alt: "",
+            "aria-hidden": "true",
+            width: "48",
+            height: "48"
+          }),
           el("div", {}, [
             el("h1", { className: "tl-launcher-title", text: "TuneLine" }),
             el("p", {

@@ -17,6 +17,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -30,11 +32,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.delay
 
 /**
  * Local-Host Android wrapper for the TuneLine WebApp.
@@ -75,6 +79,17 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var isFullscreen by rememberSaveable { mutableStateOf(false) }
+            var isSplashActive by rememberSaveable { mutableStateOf(true) }
+            val containerColor by animateColorAsState(
+                targetValue = if (isSplashActive) Color(0xFFF8245B) else Color(0xFFF3F5FB),
+                animationSpec = tween(durationMillis = 380),
+                label = "splash_bg"
+            )
+
+            LaunchedEffect(Unit) {
+                delay(2400L)
+                isSplashActive = false
+            }
 
             BackHandler(enabled = true) {
                 val wv = webViewRef
@@ -123,6 +138,7 @@ class MainActivity : ComponentActivity() {
 
             MaterialTheme {
                 Scaffold(
+                    containerColor = containerColor,
                     contentWindowInsets = if (isFullscreen) WindowInsets(0, 0, 0, 0) else WindowInsets.safeDrawing
                 ) { innerPadding ->
                     AndroidView(
@@ -180,6 +196,11 @@ class MainActivity : ComponentActivity() {
                                         @JavascriptInterface
                                         fun toggleFullscreen() {
                                             post { isFullscreen = !isFullscreen }
+                                        }
+
+                                        @JavascriptInterface
+                                        fun onSplashDismissed() {
+                                            post { isSplashActive = false }
                                         }
 
                                         @JavascriptInterface

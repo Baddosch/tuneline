@@ -1,8 +1,136 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/img_tuneline_icon_1798448838877"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
+
+        <!-- Konzentrische Basisringe -->
+        <path
+            android:pathData="M256,94 A162,162 0 1,1 256,418 A162,162 0 1,1 256,94 Z"
+            android:strokeWidth="19"
+            android:strokeColor="#6E1B8E" />
+        <path
+            android:pathData="M256,112 A144,144 0 1,1 256,400 A144,144 0 1,1 256,112 Z"
+            android:strokeWidth="18.6"
+            android:strokeColor="#1DC2E8" />
+        <path
+            android:pathData="M256,130 A126,126 0 1,1 256,382 A126,126 0 1,1 256,130 Z"
+            android:strokeWidth="18"
+            android:strokeColor="#FFC814" />
+
+        <!-- Linke S-Welle (fliesst oben in den Kreis) -->
+        <path
+            android:pathData="M-8.93,237 A58,58 0 0,0 97.9,220.65 A162,162 0 0,1 256,94"
+            android:strokeWidth="19"
+            android:strokeColor="#6E1B8E"
+            android:strokeLineCap="butt" />
+        <path
+            android:pathData="M-24.52,246 A76,76 0 0,0 115.47,224.58 A144,144 0 0,1 256,112"
+            android:strokeWidth="18.6"
+            android:strokeColor="#1DC2E8"
+            android:strokeLineCap="butt" />
+        <path
+            android:pathData="M-40.11,255 A94,94 0 0,0 133.04,228.51 A126,126 0 0,1 256,130"
+            android:strokeWidth="18"
+            android:strokeColor="#FFC814"
+            android:strokeLineCap="butt" />
+
+        <!-- Rechte S-Welle (fliesst unten aus dem Kreis) -->
+        <path
+            android:pathData="M256,418 A162,162 0 0,0 414.1,291.35 A58,58 0 0,1 520.93,275"
+            android:strokeWidth="19"
+            android:strokeColor="#6E1B8E"
+            android:strokeLineCap="butt" />
+        <path
+            android:pathData="M256,400 A144,144 0 0,0 396.53,287.42 A76,76 0 0,1 536.52,266"
+            android:strokeWidth="18.6"
+            android:strokeColor="#1DC2E8"
+            android:strokeLineCap="butt" />
+        <path
+            android:pathData="M256,382 A126,126 0 0,0 378.96,283.49 A94,94 0 0,1 552.11,257"
+            android:strokeWidth="18"
+            android:strokeColor="#FFC814"
+            android:strokeLineCap="butt" />
+
+        <!-- Schallplatte -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M256,143.5 A112.5,112.5 0 1,1 256,368.5 A112.5,112.5 0 1,1 256,143.5 Z"
+            android:strokeWidth="9.5"
+            android:strokeColor="#201547" />
+
+        <!-- Rillen (oben links) -->
+        <path
+            android:pathData="M190,256 A66,66 0 0,1 256,190"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M182,256 A74,74 0 0,1 256,182"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M174,256 A82,82 0 0,1 256,174"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M166,256 A90,90 0 0,1 256,166"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M158,256 A98,98 0 0,1 256,158"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+
+        <!-- Rillen (unten rechts) -->
+        <path
+            android:pathData="M322,256 A66,66 0 0,1 256,322"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M330,256 A74,74 0 0,1 256,330"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M338,256 A82,82 0 0,1 256,338"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M346,256 A90,90 0 0,1 256,346"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M354,256 A98,98 0 0,1 256,354"
+            android:strokeWidth="2.4"
+            android:strokeColor="#201547"
+            android:strokeLineCap="round" />
+
+        <!-- Play-Button -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M256,206 A50,50 0 1,1 256,306 A50,50 0 1,1 256,206 Z"
+            android:strokeWidth="9"
+            android:strokeColor="#201547" />
+        <path
+            android:fillColor="#201547"
+            android:pathData="M242,234 L280,256 L242,278 Z"
+            android:strokeWidth="6"
+            android:strokeColor="#201547"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

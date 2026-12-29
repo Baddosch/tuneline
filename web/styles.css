@@ -66,16 +66,42 @@ html, body {
 }
 
 .brand-disc {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, #FF4D6D, #8B5CF6);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-size: 17px;
-  font-weight: 800;
-  box-shadow: 0 5px 12px rgba(255, 77, 109, 0.28);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: block;
+  object-fit: cover;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #F8245B;
+  box-shadow: 0 5px 12px rgba(248, 36, 91, 0.28);
+}
+
+.tl-intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #F8245B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s ease;
+}
+
+.tl-intro-splash.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.tl-intro-svg {
+  width: min(72vw, 72vh, 360px);
+  height: min(72vw, 72vh, 360px);
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .brand-name { font-weight: 900; font-size: 16px; letter-spacing: -0.02em; }
@@ -177,7 +203,15 @@ html, body {
 .timer-seconds.danger { color: var(--primary); animation: pulseScale 0.7s infinite alternate; }
 
 .timer-track { height: 7px; background: var(--surface-soft); border-radius: 999px; overflow: hidden; }
-.timer-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3A86FF, #0EA5E9); transition: background 0.25s ease; }
+.timer-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  will-change: transform;
+  background: linear-gradient(90deg, #3A86FF, #0EA5E9);
+  transition: background 0.25s ease;
+}
 .timer-fill.waiting { background: linear-gradient(90deg, #CBD5E1, #94A3B8); }
 .timer-fill.warn { background: linear-gradient(90deg, #F59E0B, #F97316); }
 .timer-fill.danger { background: linear-gradient(90deg, #FF4D6D, #E11D48); }
@@ -458,12 +492,50 @@ html, body {
   z-index: 2;
 }
 
-/* Face-Down Card Back (Authentic Tabletop Music Card Back) */
-.card-back-face {
-  background:
-    repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.05) 0 4px, transparent 4px 10px),
-    linear-gradient(155deg, #1E1B4B 0%, #3730A3 48%, #DB2777 100%);
+/* Face-Down Card Back — TuneLine Animated Mystery Card */
+.card-back-face,
+.mystery-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(155deg, #4b1d8c 0%, #24124d 100%);
   color: #fff;
+  box-shadow: 0 10px 24px rgba(32, 21, 71, 0.35), 0 0 0 1.5px rgba(255, 255, 255, 0.14) inset;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.mystery-card::before {
+  content: none;
+}
+
+/* Diagonal Mystery Shimmer Sweep */
+.mystery-card::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 58%
+  );
+  transform: translateX(-100%);
+  animation: cardShimmer 4.5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+
+@keyframes cardFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-4px); }
+}
+
+@keyframes cardShimmer {
+  0%, 65% { transform: translateX(-100%); }
+  100%    { transform: translateX(100%); }
 }
 
 .card-back-inner {
@@ -471,12 +543,135 @@ html, body {
   z-index: 3;
   width: 100%;
   height: 100%;
-  padding: 10px;
+  padding: 10px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 6px;
+}
+
+.mystery-card-inner {
+  padding: 8px 0 9px;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.tl-mystery-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Seamlessly sliding 3-color TuneLine waves (period = 140px) */
+.tl-mystery-svg .wave-pink   { animation: tlWaveSlide 3.2s linear infinite; }
+.tl-mystery-svg .wave-cyan   { animation: tlWaveSlide 2.5s linear infinite; }
+.tl-mystery-svg .wave-yellow { animation: tlWaveSlide 3.8s linear infinite; }
+
+/* Counter-rotating accent rings around vinyl */
+.tl-mystery-svg .orbit-cw {
+  transform-origin: 140px 110px;
+  animation: tlSpinCW 12s linear infinite;
+}
+.tl-mystery-svg .orbit-ccw {
+  transform-origin: 140px 110px;
+  animation: tlSpinCCW 16s linear infinite;
+}
+
+/* Slow vinyl groove spin */
+.tl-mystery-svg .vinyl-grooves {
+  transform-origin: 140px 110px;
+  animation: tlSpinCW 7s linear infinite;
+}
+
+/* Subtle pink beat sonar ring */
+.tl-mystery-svg .sonar-ring {
+  transform-origin: 140px 110px;
+  animation: tlSonarPulse 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+/* Bouncing question mark + pulsing dot */
+.tl-mystery-svg .q-mark {
+  transform-origin: 140px 110px;
+  animation: tlQuestionFloat 2.4s ease-in-out infinite;
+}
+.tl-mystery-svg .q-dot {
+  transform-origin: 140px 123px;
+  animation: tlDotBeat 1.2s ease-in-out infinite;
+}
+
+/* Twinkling mystery sparkles */
+.tl-mystery-svg .sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tlTwinkle 2.6s ease-in-out infinite;
+}
+.tl-mystery-svg .s2 { animation-delay: 0.7s; }
+.tl-mystery-svg .s3 { animation-delay: 1.4s; }
+.tl-mystery-svg .s4 { animation-delay: 2.0s; }
+
+@keyframes tlWaveSlide {
+  from { transform: translateX(0); }
+  to   { transform: translateX(140px); }
+}
+
+@keyframes tlSpinCW {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes tlSpinCCW {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+
+@keyframes tlSonarPulse {
+  0%   { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.62); opacity: 0; }
+}
+
+@keyframes tlQuestionFloat {
+  0%, 100% { transform: translateY(0px) rotate(-3deg); }
+  50%      { transform: translateY(-2.5px) rotate(3deg); }
+}
+
+@keyframes tlDotBeat {
+  0%, 100% { transform: scale(1); }
+  30%      { transform: scale(1.3); }
+  60%      { transform: scale(0.95); }
+}
+
+@keyframes tlTwinkle {
+  0%, 100% { transform: scale(0.45) rotate(0deg); opacity: 0.25; }
+  50%      { transform: scale(1.1) rotate(45deg); opacity: 1; }
+}
+
+/* Synchronous pause state when music is paused */
+.is-paused,
+.is-paused *,
+.mystery-card.is-paused::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mystery-card,
+  .mystery-card::after,
+  .tl-mystery-svg .wave-pink,
+  .tl-mystery-svg .wave-cyan,
+  .tl-mystery-svg .wave-yellow,
+  .tl-mystery-svg .orbit-cw,
+  .tl-mystery-svg .orbit-ccw,
+  .tl-mystery-svg .vinyl-grooves,
+  .tl-mystery-svg .sonar-ring,
+  .tl-mystery-svg .q-mark,
+  .tl-mystery-svg .q-dot,
+  .tl-mystery-svg .sparkle {
+    animation: none;
+  }
+  .tl-mystery-svg .sonar-ring { opacity: 0; }
 }
 
 .card-corner {
@@ -496,7 +691,6 @@ html, body {
   display: grid;
   place-items: center;
   box-shadow: 0 0 0 3px rgba(255, 215, 102, 0.7), 0 8px 16px rgba(0, 0, 0, 0.35);
-  animation: gentleSpin 9s linear infinite;
 }
 
 .medallion-q {
@@ -506,42 +700,42 @@ html, body {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
-@keyframes gentleSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
 .card-back-caption {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.055em;
   text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   padding: 4px 8px;
   border-radius: 999px;
   text-align: center;
+  white-space: nowrap;
+  margin: 0 6px;
+}
+
+.mystery-card-caption {
+  position: relative;
+  z-index: 3;
 }
 
 .draggable-card {
   touch-action: none;
   cursor: grab;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
-  animation: floatInvite 2.2s ease-in-out infinite;
+  animation: cardFloat 3.6s ease-in-out infinite;
 }
 
 .draggable-card:active {
   cursor: grabbing;
+  animation: none;
+  transform: scale(1.05) rotate(-2.5deg);
+  box-shadow: 0 18px 34px rgba(248, 36, 91, 0.35), 0 0 0 2px #1DC2E8 inset;
 }
 
 .draggable-card.is-dragging {
   opacity: 0.25;
   animation: none;
   transform: scale(0.95);
-}
-
-@keyframes floatInvite {
-  0%, 100% { transform: translateY(0) rotate(-1.2deg); }
-  50% { transform: translateY(-4px) rotate(1.2deg); }
 }
 
 .drag-tip {
@@ -562,14 +756,14 @@ html, body {
 }
 
 .drag-ghost .playing-card {
-  transform: scale(1.07) rotate(4.5deg);
-  box-shadow: 0 26px 48px rgba(15, 23, 42, 0.42), 0 10px 20px rgba(255, 77, 109, 0.28);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(1.05) rotate(-2.5deg);
+  box-shadow: 0 18px 34px rgba(248, 36, 91, 0.35), 0 0 0 2px #1DC2E8 inset;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
 }
 
 .drag-ghost.over-slot .playing-card {
   transform: scale(1.03) rotate(0.8deg);
-  box-shadow: 0 18px 34px rgba(15, 23, 42, 0.32), 0 0 0 2px rgba(255, 77, 109, 0.45);
+  box-shadow: 0 18px 34px rgba(29, 194, 232, 0.38), 0 0 0 2px #1DC2E8 inset;
 }
 
 /* Personal Tabletop Board */

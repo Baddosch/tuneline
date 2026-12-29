@@ -25,6 +25,14 @@
   let timerAnchorRemainingMs = 0;
   let timerTotalMs = 0;
   let timerRunning = false;
+  let timerTurnKey = "";
+  let timerLastSecs = null;
+  let timerLastPhase = "";
+  let timerLastLabel = "";
+  let lastAudioPausedState = null;
+  let timerFillEl = null;
+  let timerSecEl = null;
+  let timerLabelEl = null;
   let forceEditProfile = false;
   let autoJoinInFlight = false;
   let hostEmbeddedFullscreen = false;
@@ -767,16 +775,40 @@
     currentState = state;
 
     if (state.timer && state.timer.enabled && state.phase === "TURN_ACTIVE") {
-      timerTotalMs = state.timer.totalMs || 1;
-      timerAnchorRemainingMs = state.timer.remainingMs || 0;
-      timerAnchorLocalMs = performance.now();
-      timerRunning = !!state.timer.running;
+      const nextTurnKey = `${state.roundNumber || 0}_${state.activePlayerId || ""}_${state.gameMode || "CLASSIC"}`;
+      const nextTotalMs = Math.max(1, state.timer.totalMs || 1);
+      const nextRunning = !!state.timer.running;
+      const incomingRem = Math.max(0, state.timer.remainingMs || 0);
+      const now = performance.now();
+
+      const sameRunningTurn = timerRunning && nextRunning && nextTurnKey === timerTurnKey && nextTotalMs === timerTotalMs;
+      if (sameRunningTurn) {
+        const predictedRem = Math.max(0, timerAnchorRemainingMs - (now - timerAnchorLocalMs));
+        const drift = incomingRem - predictedRem;
+        // Ignore small 500ms network/broadcast jitter so the local monotonic clock glides smoothly;
+        // re-anchor only on real jumps (e.g. tab wake, pause/resume, or large clock drift).
+        if (Math.abs(drift) > 900) {
+          timerAnchorRemainingMs = incomingRem;
+          timerAnchorLocalMs = now;
+        }
+      } else {
+        timerTurnKey = nextTurnKey;
+        timerTotalMs = nextTotalMs;
+        timerAnchorRemainingMs = incomingRem;
+        timerAnchorLocalMs = now;
+        timerRunning = nextRunning;
+      }
+
       $("timerSection").classList.remove("hidden");
       if (!timerRunning) {
         renderWaitingTimerUI(timerAnchorRemainingMs, timerTotalMs);
       }
     } else {
       timerRunning = false;
+      timerTurnKey = "";
+      timerLastSecs = null;
+      timerLastPhase = "";
+      timerLastLabel = "";
       $("timerSection").classList.add("hidden");
     }
 
@@ -875,17 +907,38 @@
     return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
   }
 
+  function ensureTimerEls() {
+    if (!timerFillEl) timerFillEl = $("timerFill");
+    if (!timerSecEl) timerSecEl = $("timerSeconds");
+    if (!timerLabelEl) timerLabelEl = $("timerLabel");
+  }
+
   function renderWaitingTimerUI(remainingMs, totalMs) {
-    const pct = Math.max(0, Math.min(100, (remainingMs / Math.max(1, totalMs)) * 100));
-    const fill = $("timerFill");
-    const secEl = $("timerSeconds");
-    $("timerLabel").textContent = "⏳ Warte auf Song…";
-    fill.style.width = `${pct}%`;
-    fill.classList.remove("danger", "warn");
-    fill.classList.add("waiting");
-    secEl.textContent = `${Math.ceil(remainingMs / 1000)} s`;
-    secEl.classList.remove("danger", "warn");
-    secEl.classList.add("waiting");
+    ensureTimerEls();
+    const ratio = Math.max(0, Math.min(1, remainingMs / Math.max(1, totalMs)));
+    const secs = Math.ceil(remainingMs / 1000);
+    if (timerLabelEl && timerLastLabel !== "waiting") {
+      timerLastLabel = "waiting";
+      timerLabelEl.textContent = "⏳ Warte auf Song…";
+    }
+    if (timerFillEl) {
+      timerFillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    if (timerSecEl && timerLastSecs !== secs) {
+      timerLastSecs = secs;
+      timerSecEl.textContent = `${secs} s`;
+    }
+    if (timerLastPhase !== "waiting") {
+      timerLastPhase = "waiting";
+      if (timerFillEl) {
+        timerFillEl.classList.remove("danger", "warn");
+        timerFillEl.classList.add("waiting");
+      }
+      if (timerSecEl) {
+        timerSecEl.classList.remove("danger", "warn");
+        timerSecEl.classList.add("waiting");
+      }
+    }
   }
 
   function syncModeSwitchers(state) {
@@ -1026,6 +1079,14 @@
       : audioStatus === "ERROR" ? "⚠"
       : "▶";
 
+    const isAudioPaused = audioStatus === "PAUSED" || audioStatus === "FINISHED" || audioStatus === "ERROR";
+    if (isAudioPaused !== lastAudioPausedState) {
+      lastAudioPausedState = isAudioPaused;
+      document.querySelectorAll(".mystery-card, .tl-mystery-svg").forEach((el) => {
+        el.classList.toggle("is-paused", isAudioPaused);
+      });
+    }
+
     // Draggable Mystery Card Dock (hidden once Battle card is locked or while actively dragging!)
     $("mysteryDeckZone").classList.toggle("hidden", !isMyTurn || dragActive);
     $("placementModeBadge").classList.toggle("hidden", !isMyTurn);
@@ -1118,19 +1179,64 @@
 
       // In Battle Mode after locking in, show the face-down locked card right inside the chosen slot!
       if (lockedBattleSlot !== null && slotIdx === lockedBattleSlot) {
+        const isPausedNow = currentState && currentState.audio
+          && (currentState.audio.status === "PAUSED" || currentState.audio.status === "FINISHED" || currentState.audio.status === "ERROR");
         const lockedCard = document.createElement("div");
-        lockedCard.className = "battle-locked-card playing-card card-back-face draggable-card";
+        lockedCard.className = "battle-locked-card playing-card card-back-face mystery-card draggable-card" + (isPausedNow ? " is-paused" : "");
         lockedCard.dataset.slotIndex = String(slotIdx);
         lockedCard.setAttribute("role", "button");
         lockedCard.setAttribute("tabindex", "0");
         lockedCard.setAttribute("aria-label", `Eingeloggte verdeckte Karte bei ${describeSlot(cards, slotIdx)} – zum Verschieben ziehen`);
         lockedCard.innerHTML = `
-          <div class="card-back-inner battle-locked-inner">
+          <div class="card-back-inner battle-locked-inner mystery-card-inner">
             <div class="battle-locked-time-pill">🔒 ${escapeHtml(formatSecondsDe(lockedBattleElapsedMs))}</div>
-            <div class="card-back-medallion battle-locked-medallion">
-              <div class="medallion-ring"></div>
-              <span class="medallion-q">?</span>
-            </div>
+            <svg class="tl-mystery-svg${isPausedNow ? " is-paused" : ""}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 220" role="img" aria-label="Mystery Karte Animation">
+              <defs>
+                <linearGradient id="tl-mf-grad-lock" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+                  <stop offset="18%" stop-color="#FFFFFF" stop-opacity="1" />
+                  <stop offset="82%" stop-color="#FFFFFF" stop-opacity="1" />
+                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                </linearGradient>
+                <mask id="tl-mf-mask-lock" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="220">
+                  <rect x="0" y="0" width="280" height="220" fill="url(#tl-mf-grad-lock)" />
+                </mask>
+              </defs>
+              <g mask="url(#tl-mf-mask-lock)" fill="none" stroke-linecap="round">
+                <path class="wave-pink" stroke="#F8245B" stroke-width="6.5" opacity="0.85" d="M -140 102 Q -105 78 -70 102 T 0 102 T 70 102 T 140 102 T 210 102 T 280 102 T 350 102 T 420 102" />
+                <path class="wave-cyan" stroke="#1DC2E8" stroke-width="6.5" opacity="0.9" d="M -140 110 Q -105 86 -70 110 T 0 110 T 70 110 T 140 110 T 210 110 T 280 110 T 350 110 T 420 110" />
+                <path class="wave-yellow" stroke="#FFC814" stroke-width="6.5" opacity="0.9" d="M -140 118 Q -105 94 -70 118 T 0 118 T 70 118 T 140 118 T 210 118 T 280 118 T 350 118 T 420 118" />
+              </g>
+              <circle class="sonar-ring" cx="140" cy="110" r="57" fill="none" stroke="#F8245B" stroke-width="3" />
+              <g fill="none" stroke-linecap="round">
+                <circle class="orbit-cw" cx="140" cy="110" r="65" pathLength="100" stroke="#FFC814" stroke-width="5.5" stroke-dasharray="32 18" />
+                <circle class="orbit-ccw" cx="140" cy="110" r="74" pathLength="100" stroke="#1DC2E8" stroke-width="5" stroke-dasharray="24 26" />
+              </g>
+              <g>
+                <g transform="translate(54, 48)"><path class="sparkle s1" fill="#FFC814" d="M 0 -7 Q 1 -1 7 0 Q 1 1 0 7 Q -1 1 -7 0 Q -1 -1 0 -7 Z" /></g>
+                <g transform="translate(226, 56)"><path class="sparkle s2" fill="#1DC2E8" d="M 0 -6 Q 1 -1 6 0 Q 1 1 0 6 Q -1 1 -6 0 Q -1 -1 0 -6 Z" /></g>
+                <g transform="translate(220, 168)"><path class="sparkle s3" fill="#FFFFFF" d="M 0 -5.5 Q 1 -1 5.5 0 Q 1 1 0 5.5 Q -1 1 -5.5 0 Q -1 -1 0 -5.5 Z" /></g>
+                <g transform="translate(58, 166)"><path class="sparkle s4" fill="#F8245B" d="M 0 -6 Q 1 -1 6 0 Q 1 1 0 6 Q -1 1 -6 0 Q -1 -1 0 -6 Z" /></g>
+              </g>
+              <g>
+                <circle cx="140" cy="110" r="55" fill="#FFFFFF" stroke="#201547" stroke-width="5.5" />
+                <g class="vinyl-grooves" fill="none" stroke="#201547" stroke-width="1.6" stroke-linecap="round">
+                  <path d="M 106 110 A 34 34 0 0 1 140 76" />
+                  <path d="M 101 110 A 39 39 0 0 1 140 71" />
+                  <path d="M 96 110 A 44 44 0 0 1 140 66" />
+                  <path d="M 174 110 A 34 34 0 0 1 140 144" />
+                  <path d="M 179 110 A 39 39 0 0 1 140 149" />
+                  <path d="M 184 110 A 44 44 0 0 1 140 154" />
+                </g>
+              </g>
+              <g>
+                <circle cx="140" cy="110" r="25" fill="#FFFFFF" stroke="#201547" stroke-width="5" />
+                <g class="q-mark">
+                  <path d="M 132.5 102.5 C 132.5 96.5 147.5 96.5 147.5 103.5 C 147.5 108 140 109 140 114.5" fill="none" stroke="#201547" stroke-width="5.5" stroke-linecap="round" />
+                  <circle class="q-dot" cx="140" cy="123" r="3.4" fill="#F8245B" />
+                </g>
+              </g>
+            </svg>
             <div class="battle-locked-move-hint">↔ Verschieben</div>
           </div>
         `;
@@ -1750,27 +1856,42 @@
   }
 
   function animationLoop() {
-    // 1. Smooth 60fps Countdown Timeline Bar (only ticks once host audio is playing!)
+    // 1. Butter-smooth GPU-composited Countdown Timeline Bar (only ticks once host audio is playing!)
     if (timerRunning && currentState && currentState.phase === "TURN_ACTIVE" && currentState.timer && currentState.timer.enabled) {
+      ensureTimerEls();
       const elapsed = performance.now() - timerAnchorLocalMs;
       const rem = Math.max(0, timerAnchorRemainingMs - elapsed);
-      const pct = Math.max(0, Math.min(100, (rem / Math.max(1, timerTotalMs)) * 100));
+      const ratio = Math.max(0, Math.min(1, rem / Math.max(1, timerTotalMs)));
       const secs = Math.ceil(rem / 1000);
 
-      const fill = $("timerFill");
-      const secEl = $("timerSeconds");
-      $("timerLabel").textContent = "⏱ Zeit";
-      fill.style.width = `${pct}%`;
-      secEl.textContent = `${secs} s`;
+      if (timerLabelEl && timerLastLabel !== "active") {
+        timerLastLabel = "active";
+        timerLabelEl.textContent = "⏱ Zeit";
+      }
+      if (timerFillEl) {
+        timerFillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+      if (timerSecEl && timerLastSecs !== secs) {
+        timerLastSecs = secs;
+        timerSecEl.textContent = `${secs} s`;
+      }
 
-      const isDanger = secs <= 5;
-      const isWarn = secs > 5 && secs <= 10;
-      fill.classList.remove("waiting");
-      secEl.classList.remove("waiting");
-      fill.classList.toggle("danger", isDanger);
-      fill.classList.toggle("warn", isWarn);
-      secEl.classList.toggle("danger", isDanger);
-      secEl.classList.toggle("warn", isWarn);
+      const phase = secs <= 5 ? "danger" : (secs <= 10 ? "warn" : "active");
+      if (phase !== timerLastPhase) {
+        timerLastPhase = phase;
+        const isDanger = phase === "danger";
+        const isWarn = phase === "warn";
+        if (timerFillEl) {
+          timerFillEl.classList.remove("waiting");
+          timerFillEl.classList.toggle("danger", isDanger);
+          timerFillEl.classList.toggle("warn", isWarn);
+        }
+        if (timerSecEl) {
+          timerSecEl.classList.remove("waiting");
+          timerSecEl.classList.toggle("danger", isDanger);
+          timerSecEl.classList.toggle("warn", isWarn);
+        }
+      }
     }
 
     // 2. Smooth deliberate auto-scroll of card row while dragging near inner edges

@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tuneline Intro Animation">
+  <style>
+    .ribbon {
+      fill: none;
+      stroke-linecap: butt;
+      stroke-dasharray: 102;
+      stroke-dashoffset: 102;
+      opacity: 0;
+      animation-name: drawRibbon;
+      animation-fill-mode: both;
+    }
+
+    /* Phase 1 und 2: Linke S-Welle + oberer Bogen */
+    .left-top {
+      animation-duration: 0.95s;
+      animation-timing-function: cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    .lt-purple { animation-delay: 0.00s; }
+    .lt-cyan   { animation-delay: 0.08s; }
+    .lt-yellow { animation-delay: 0.16s; }
+
+    /* Phase 2: Unterer Bogen (startet am linken Tangentenpunkt) */
+    .ring-bottom {
+      animation-duration: 0.72s;
+      animation-timing-function: cubic-bezier(0.35, 0, 0.25, 1);
+    }
+    .rb-purple { animation-delay: 0.23s; }
+    .rb-cyan   { animation-delay: 0.31s; }
+    .rb-yellow { animation-delay: 0.39s; }
+
+    /* Phase 3: Rechte S-Welle (fliesst nahtlos nach rechts aus) */
+    .right-exit {
+      animation-duration: 0.56s;
+      animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+    .re-purple { animation-delay: 0.62s; }
+    .re-cyan   { animation-delay: 0.70s; }
+    .re-yellow { animation-delay: 0.78s; }
+
+    /* Phase 4: Schallplatte blendet ein und dreht sich kurz ein */
+    .vinyl-enter {
+      transform-origin: 256px 256px;
+      animation: vinylFadeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both;
+    }
+
+    .grooves-settle {
+      transform-origin: 256px 256px;
+      animation: groovesTurn 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.75s both;
+    }
+
+    /* Phase 5: Play-Button ploppt als Abschluss ein */
+    .play-enter {
+      transform-origin: 256px 256px;
+      animation: playPopIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1.05s both;
+    }
+
+    @keyframes drawRibbon {
+      0%   { stroke-dashoffset: 102; opacity: 0; }
+      1%   { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 1; }
+    }
+
+    @keyframes vinylFadeIn {
+      0%   { opacity: 0; transform: scale(0.86); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes groovesTurn {
+      0%   { transform: rotate(-55deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    @keyframes playPopIn {
+      0%   { opacity: 0; transform: scale(0.7); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ribbon, .vinyl-enter, .grooves-settle, .play-enter {
+        animation: none;
+        opacity: 1;
+        stroke-dashoffset: 0;
+        transform: none;
+      }
+    }
+  </style>
+
+  <!-- Hintergrund -->
+  <rect id="bg" width="512" height="512" fill="#F8245B" />
+
+  <!-- Ebene 1: Untere Ringhaelfte (von links nach rechts) -->
+  <g id="rings-bottom">
+    <path class="ribbon ring-bottom rb-purple" pathLength="100" stroke="#6E1B8E" stroke-width="19"
+          d="M 97.9 220.65 A 162 162 0 0 0 256 418 A 162 162 0 0 0 414.1 291.35" />
+    <path class="ribbon ring-bottom rb-cyan" pathLength="100" stroke="#1DC2E8" stroke-width="18.6"
+          d="M 115.47 224.58 A 144 144 0 0 0 256 400 A 144 144 0 0 0 396.53 287.42" />
+    <path class="ribbon ring-bottom rb-yellow" pathLength="100" stroke="#FFC814" stroke-width="18"
+          d="M 133.04 228.51 A 126 126 0 0 0 256 382 A 126 126 0 0 0 378.96 283.49" />
+  </g>
+
+  <!-- Ebene 2: Linke S-Welle + obere Ringhaelfte -->
+  <g id="wave-left-top">
+    <path class="ribbon left-top lt-purple" pathLength="100" stroke="#6E1B8E" stroke-width="19"
+          d="M -8.93 237 A 58 58 0 0 0 97.9 220.65 A 162 162 0 0 1 256 94 A 162 162 0 0 1 414.1 291.35" />
+    <path class="ribbon left-top lt-cyan" pathLength="100" stroke="#1DC2E8" stroke-width="18.6"
+          d="M -24.52 246 A 76 76 0 0 0 115.47 224.58 A 144 144 0 0 1 256 112 A 144 144 0 0 1 396.53 287.42" />
+    <path class="ribbon left-top lt-yellow" pathLength="100" stroke="#FFC814" stroke-width="18"
+          d="M -40.11 255 A 94 94 0 0 0 133.04 228.51 A 126 126 0 0 1 256 130 A 126 126 0 0 1 378.96 283.49" />
+  </g>
+
+  <!-- Ebene 3: Rechte Ausleitung (ueberlappt den oberen Ring sauber) -->
+  <g id="wave-right-exit">
+    <path class="ribbon right-exit re-purple" pathLength="100" stroke="#6E1B8E" stroke-width="19"
+          d="M 256 418 A 162 162 0 0 0 414.1 291.35 A 58 58 0 0 1 520.93 275" />
+    <path class="ribbon right-exit re-cyan" pathLength="100" stroke="#1DC2E8" stroke-width="18.6"
+          d="M 256 400 A 144 144 0 0 0 396.53 287.42 A 76 76 0 0 1 536.52 266" />
+    <path class="ribbon right-exit re-yellow" pathLength="100" stroke="#FFC814" stroke-width="18"
+          d="M 256 382 A 126 126 0 0 0 378.96 283.49 A 94 94 0 0 1 552.11 257" />
+  </g>
+
+  <!-- Schallplatte -->
+  <g id="vinyl" class="vinyl-enter">
+    <circle cx="256" cy="256" r="112.5" fill="#FFFFFF" stroke="#201547" stroke-width="9.5" />
+
+    <g id="vinyl-grooves" class="grooves-settle" fill="none" stroke="#201547" stroke-width="2.4" stroke-linecap="round">
+      <path d="M 190 256 A 66 66 0 0 1 256 190" />
+      <path d="M 182 256 A 74 74 0 0 1 256 182" />
+      <path d="M 174 256 A 82 82 0 0 1 256 174" />
+      <path d="M 166 256 A 90 90 0 0 1 256 166" />
+      <path d="M 158 256 A 98 98 0 0 1 256 158" />
+
+      <path d="M 322 256 A 66 66 0 0 1 256 322" />
+      <path d="M 330 256 A 74 74 0 0 1 256 330" />
+      <path d="M 338 256 A 82 82 0 0 1 256 338" />
+      <path d="M 346 256 A 90 90 0 0 1 256 346" />
+      <path d="M 354 256 A 98 98 0 0 1 256 354" />
+    </g>
+  </g>
+
+  <!-- Play-Button -->
+  <g id="play-button" class="play-enter">
+    <circle cx="256" cy="256" r="50" fill="#FFFFFF" stroke="#201547" stroke-width="9" />
+    <path d="M 242 234 L 280 256 L 242 278 Z" fill="#201547" stroke="#201547" stroke-width="6" stroke-linejoin="round" />
+  </g>
+</svg>
