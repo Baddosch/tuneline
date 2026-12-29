@@ -1,17 +1,22 @@
 package com.example
 
 import android.annotation.SuppressLint
+import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -33,12 +38,24 @@ import androidx.core.view.WindowInsetsControllerCompat
 
 /**
  * Local-Host Android wrapper for the TuneLine WebApp.
- * Runs an embedded HTTP server for the `web/` folder so friends on the same Wi-Fi/Hotspot
- * can scan the QR code and join directly without GitHub Pages (multiplayer runs via WebRTC).
+ * Runs an embedded HTTP server + local WebRTC signaling relay for the `web/` folder so friends
+ * on the same Wi-Fi/Hotspot can scan the QR code and join immediately without GitHub Pages.
  */
 class MainActivity : ComponentActivity() {
 
     private var localServer: LocalStaticWebServer? = null
+    private var webViewRef: WebView? = null
+    private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
+
+    private val openDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val callback = pendingFileCallback
+        pendingFileCallback = null
+        if (callback != null) {
+            callback.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +71,33 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var isFullscreen by rememberSaveable { mutableStateOf(false) }
+
+            BackHandler(enabled = true) {
+                val wv = webViewRef
+                if (wv != null) {
+                    wv.evaluateJavascript(
+                        """
+                        (function() {
+                          var ids = ['tlQrModalBackdrop', 'tlHostDrawerBackdrop', 'scoreboardModal'];
+                          for (var i = 0; i < ids.length; i++) {
+                            var el = document.getElementById(ids[i]);
+                            if (el && !el.classList.contains('hidden')) {
+                              var closeBtn = el.querySelector('.icon-close');
+                              if (closeBtn) { closeBtn.click(); return 'closed'; }
+                            }
+                          }
+                          return 'none';
+                        })();
+                        """.trimIndent()
+                    ) { result ->
+                        if (result != "\"closed\"") {
+                            moveTaskToBack(true)
+                        }
+                    }
+                } else {
+                    moveTaskToBack(true)
+                }
+            }
 
             LaunchedEffect(isFullscreen) {
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -93,8 +137,40 @@ class MainActivity : ComponentActivity() {
                                 settings.mediaPlaybackRequiresUserGesture = false
                                 settings.allowFileAccess = false
                                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                                webChromeClient = WebChromeClient()
-                                webViewClient = WebViewClient()
+
+                                webChromeClient = object : WebChromeClient() {
+                                    override fun onShowFileChooser(
+                                        webView: WebView?,
+                                        filePathCallback: ValueCallback<Array<Uri>>?,
+                                        fileChooserParams: FileChooserParams?
+                                    ): Boolean {
+                                        pendingFileCallback?.onReceiveValue(null)
+                                        pendingFileCallback = filePathCallback
+                                        return try {
+                                            openDocumentLauncher.launch(arrayOf("text/*", "text/csv", "application/octet-stream"))
+                                            true
+                                        } catch (_: Exception) {
+                                            pendingFileCallback = null
+                                            false
+                                        }
+                                    }
+                                }
+
+                                webViewClient = object : WebViewClient() {
+                                    override fun onRenderProcessGone(
+                                        view: WebView?,
+                                        detail: RenderProcessGoneDetail?
+                                    ): Boolean {
+                                        view?.let {
+                                            (it.parent as? ViewGroup)?.removeView(it)
+                                            it.destroy()
+                                        }
+                                        webViewRef = null
+                                        recreate()
+                                        return true
+                                    }
+                                }
+
                                 addJavascriptInterface(
                                     object {
                                         @JavascriptInterface
@@ -114,6 +190,7 @@ class MainActivity : ComponentActivity() {
                                     },
                                     "TuneLineHost"
                                 )
+                                webViewRef = this
                                 loadUrl(entryUrl)
                             }
                         },
@@ -130,10 +207,16 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) {
-            localServer?.stop()
-            localServer = null
+        pendingFileCallback?.onReceiveValue(null)
+        pendingFileCallback = null
+        webViewRef?.let { wv ->
+            wv.stopLoading()
+            (wv.parent as? ViewGroup)?.removeView(wv)
+            wv.destroy()
         }
+        webViewRef = null
+        localServer?.stop()
+        localServer = null
         super.onDestroy()
     }
 }

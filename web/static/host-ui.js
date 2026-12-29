@@ -30,7 +30,7 @@
   let playerTransport = null;
   let hostStatus = { status: "idle", connectedPeers: 0, roomCode: null };
   let activeDrawerTab = "stage"; // "stage" | "playlists" | "settings"
-  let activeImportTab = "deezer"; // "deezer" | "csv"
+  let activeImportTab = "deezer"; // "deezer" | "youtube" | "csv"
   let importState = { isImporting: false, processed: 0, total: 0, stage: "", error: null, success: null };
   let editingDeckId = null;
   let hostStartSeq = 0;
@@ -318,18 +318,16 @@
       onclick: () => startAsWebHost()
     });
 
-    const statusChildren = [statusMsg || ""];
+    const statusTextSpan = el("span", { className: "tl-status-text", text: statusMsg || "" });
+    const statusChildren = [statusTextSpan];
     if (busy) {
       statusChildren.push(el("button", {
         type: "button",
-        className: "tl-btn tl-btn-soft tl-btn-sm",
-        style: "margin-left:10px;",
+        className: "tl-btn tl-btn-soft tl-btn-sm tl-cancel-btn",
         text: "Abbrechen",
-        onclick: () => {
-          hostStartSeq++;
-          cleanupSession();
-          role = "launcher";
-          renderLauncher(prefillCode, "Abgebrochen – du kannst es jederzeit erneut versuchen.", false, false);
+        onclick: (e) => {
+          if (e && e.preventDefault) e.preventDefault();
+          cancelPendingConnection(prefillCode);
         }
       }));
     }
@@ -363,7 +361,7 @@
         el("div", { className: "tl-role-box host-role" }, [
           el("span", { className: "tl-role-tag", text: "🎙 Host + Mitspielen" }),
           el("h2", { text: "Spiel hosten" }),
-          el("p", { text: "Erstellt sofort einen Raum-Code & QR-Code, spielt die 30-Sekunden-Hörproben aus allen 8 Decks (plus Deezer & CSV) ab – und du kannst direkt am selben Gerät mitspielen." }),
+          el("p", { text: "Erstellt sofort einen Raum-Code & QR-Code, spielt die 30-Sekunden-Hörproben aus allen 8 Decks (plus Deezer, YouTube Music & CSV) ab – und du kannst direkt am selben Gerät mitspielen." }),
           hostBtn
         ]),
         el("div", { className: "tl-role-box join-role" }, [
@@ -410,14 +408,27 @@
     }
   }
 
+  function cancelPendingConnection(prefillCode = "") {
+    hostStartSeq++;
+    launcherBusy = false;
+    role = "launcher";
+    cleanupSession();
+    renderLauncher(prefillCode, "Abgebrochen – du kannst es jederzeit erneut versuchen.", false, false);
+  }
+
   function setLauncherStatusText(msg) {
     const box = document.querySelector("#tlStaticLauncher .tl-launcher-status");
     if (!box) return;
-    const firstText = box.firstChild;
-    if (firstText && firstText.nodeType === Node.TEXT_NODE) {
-      firstText.textContent = msg;
+    const span = box.querySelector(".tl-status-text");
+    if (span) {
+      span.textContent = msg;
     } else {
-      box.insertBefore(document.createTextNode(msg), box.firstChild);
+      const firstText = box.firstChild;
+      if (firstText && firstText.nodeType === Node.TEXT_NODE) {
+        firstText.textContent = msg;
+      } else {
+        box.insertBefore(document.createTextNode(msg), box.firstChild);
+      }
     }
     box.classList.remove("hidden");
   }
@@ -557,10 +568,12 @@
       return;
     }
 
+    const joinId = ++hostStartSeq;
     cleanupSession();
     renderLauncher(code, `Verbinde per WebRTC mit Raum ${code}…`, false, true);
 
     await refreshLocalLanInfo(false);
+    if (joinId !== hostStartSeq) return;
 
     const transport = new root.TuneLineWebRTC.WebRtcPlayerTransport(code, {
       useLocalSignaling: !!localLanInfo.localSignaling,
@@ -573,13 +586,20 @@
           if (status === "offline" && message) {
             showToast(message);
           }
+        } else if (role === "launcher" && joinId === hostStartSeq && message) {
+          setLauncherStatusText(message);
         }
       }
     });
+    // Assign immediately so clicking "Abbrechen" cleanly aborts the in-flight connect()!
+    playerTransport = transport;
 
     try {
       await transport.connect();
-      playerTransport = transport;
+      if (joinId !== hostStartSeq) {
+        try { transport.disconnect(); } catch (_) {}
+        return;
+      }
       role = "player";
       hideLauncher();
 
@@ -592,29 +612,31 @@
       root.TuneLineClient.setTransport(transport);
       showToast(`Mit Raum ${code} verbunden!`);
     } catch (err) {
-      transport.disconnect();
-      renderLauncher(code, err.message || `Verbindung zu Raum ${code} fehlgeschlagen.`, true, false);
+      try { transport.disconnect(); } catch (_) {}
+      if (playerTransport === transport) playerTransport = null;
+      if (joinId !== hostStartSeq) return;
+      renderLauncher(code, (err && err.message) || `Verbindung zu Raum ${code} fehlgeschlagen.`, true, false);
     }
   }
 
   function cleanupSession() {
     if (audioController) {
-      audioController.stop();
+      try { audioController.stop(); } catch (_) {}
       audioController = null;
     }
     if (hostServer) {
-      hostServer.stop();
+      try { hostServer.stop(); } catch (_) {}
       hostServer = null;
     }
     if (playerTransport) {
-      playerTransport.disconnect();
+      try { playerTransport.disconnect(); } catch (_) {}
       playerTransport = null;
     }
     gameEngine = null;
     hostStatus = { status: "idle", connectedPeers: 0, roomCode: null };
-    syncHostRevealGuard(null);
+    try { syncHostRevealGuard(null); } catch (_) {}
     if (root.TuneLineClient) {
-      root.TuneLineClient.disconnectTransport();
+      try { root.TuneLineClient.disconnectTransport(); } catch (_) {}
     }
     const dock = document.getElementById("tlHostDock");
     if (dock) dock.classList.add("hidden");
@@ -1148,9 +1170,9 @@
       editingDeckId = null;
     }
 
-    // Importer Card (Deezer Link + CSV/Text)
+    // Importer Card (Deezer Link + YouTube Music + CSV/Text)
     const importCard = el("div", { className: "tl-section-card" }, [
-      el("h3", { className: "tl-section-title", text: "Eigene Playlist importieren (Deezer oder CSV / Text)" }),
+      el("h3", { className: "tl-section-title", text: "Eigene Playlist importieren (Deezer, YouTube Music oder CSV / Text)" }),
       el("div", { className: "tl-chip-row" }, [
         el("button", {
           type: "button",
@@ -1158,6 +1180,13 @@
           disabled: importState.isImporting,
           text: "🟣 Deezer-Link",
           onclick: () => { activeImportTab = "deezer"; renderHostDrawer(); }
+        }),
+        el("button", {
+          type: "button",
+          className: "tl-chip" + (activeImportTab === "youtube" ? " active" : ""),
+          disabled: importState.isImporting,
+          text: "🔴 YouTube Music",
+          onclick: () => { activeImportTab = "youtube"; renderHostDrawer(); }
         }),
         el("button", {
           type: "button",
@@ -1188,6 +1217,31 @@
         }
       });
       importCard.appendChild(urlInput);
+      importCard.appendChild(goBtn);
+    } else if (activeImportTab === "youtube") {
+      const urlInput = el("input", {
+        type: "url",
+        className: "tl-field",
+        placeholder: "https://music.youtube.com/playlist?list=...",
+        disabled: importState.isImporting
+      });
+      const hint = el("div", {
+        style: "font-size:0.78rem;color:#5B627A;line-height:1.35;",
+        text: "Öffentliche oder nicht gelistete YouTube-Music- / YouTube-Playlists (bis 500 Songs). Ermittelt automatisch die Erstveröffentlichung & 30s-Hörproben."
+      });
+      const goBtn = el("button", {
+        type: "button",
+        className: "tl-btn tl-btn-coral",
+        disabled: importState.isImporting,
+        text: importState.isImporting ? "Importiere…" : "YouTube-Music-Playlist importieren",
+        onclick: async () => {
+          const val = urlInput.value.trim();
+          if (!val) { showToast("Bitte YouTube-Music-Playlist-Link einfügen"); return; }
+          await runWebImport(() => root.TuneLineImporter.importYoutubeMusicPlaylist(val, builtInDecks, onImportProgress));
+        }
+      });
+      importCard.appendChild(urlInput);
+      importCard.appendChild(hint);
       importCard.appendChild(goBtn);
     } else {
       const nameInput = el("input", {

@@ -215,6 +215,191 @@ test("WebPlaylistImporter parses Exportify CSV, plain text years (incl. 2019), a
   assert.equal(parsedText.tracks[1].sourceYear, 2019);
 });
 
+test("WebPlaylistImporter chooses earliest original release year and ignores compilations/reissues", async () => {
+  // Verify year-range anthologies and reissue albums are flagged as compilations
+  assert.equal(importer.isLikelyCompilationOrRemaster("Pop Music: The Modern Era 1976-1999", "Billie Jean"), true);
+  assert.equal(importer.isLikelyCompilationOrRemaster("Thriller", "Billie Jean"), false);
+  assert.equal(importer.isLikelyCompilationOrRemaster("Thriller (25th Anniversary Edition)", "Billie Jean"), true);
+
+  // Mock iTunes returning an anthology with a bogus early year (1966), a 2008 reissue, and the true 1982 studio album
+  const mockFetchFn = async (url) => {
+    if (url.includes("itunes.apple.com/search")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          results: [
+            {
+              trackId: 1001,
+              artistName: "Michael Jackson",
+              trackName: "Billie Jean",
+              collectionName: "Pop Music: The Modern Era 1976-1999",
+              releaseDate: "1966-01-01T00:00:00Z",
+              previewUrl: "https://audio.example/comp.m4a"
+            },
+            {
+              trackId: 1002,
+              artistName: "Michael Jackson",
+              trackName: "Billie Jean",
+              collectionName: "Thriller (25th Anniversary Edition)",
+              releaseDate: "2008-02-08T00:00:00Z",
+              previewUrl: "https://audio.example/reissue.m4a"
+            },
+            {
+              trackId: 1003,
+              artistName: "Michael Jackson",
+              trackName: "Billie Jean",
+              collectionName: "Thriller",
+              releaseDate: "1982-11-30T08:00:00Z",
+              previewUrl: "https://audio.example/original.m4a"
+            },
+            {
+              trackId: 1004,
+              artistName: "Cover Band",
+              trackName: "Billie Jean",
+              collectionName: "Acoustic Covers",
+              releaseDate: "1980-01-01T00:00:00Z",
+              previewUrl: "https://audio.example/cover.m4a"
+            }
+          ]
+        })
+      };
+    }
+    throw new Error("unexpected url: " + url);
+  };
+
+  // Even if CSV/Deezer had a later reissue year (2008), importer resolves the earliest original release (1982)
+  const deck = await importer.importCsvOrTextPlaylist(
+    "Michael Jackson - Billie Jean (2008)",
+    "Original Year Check",
+    [],
+    null,
+    { fetchFn: mockFetchFn, fetchJsonp: async () => ({}), deezerSpacingMs: 0 }
+  );
+
+  assert.equal(deck.songs.length, 1);
+  assert.equal(deck.songs[0].year, 1982);
+  assert.equal(deck.songs[0].itunesTrackId, 1003);
+  assert.equal(deck.songs[0].previewUrl, "https://audio.example/original.m4a");
+});
+
+test("WebPlaylistImporter extracts YouTube Music playlist IDs, cleans titles, and imports via local endpoint", async () => {
+  assert.equal(
+    importer.extractYoutubePlaylistId("https://music.youtube.com/playlist?list=PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5kM"),
+    "PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5kM"
+  );
+  assert.equal(
+    importer.extractYoutubePlaylistId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs"),
+    "RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs"
+  );
+  assert.equal(importer.extractYoutubePlaylistId("not-a-playlist"), null);
+
+  assert.deepEqual(
+    importer.cleanYoutubeTrack("a-ha - Take On Me (Official Video) [4K]", "a-ha - Topic"),
+    { title: "Take On Me", artist: "a-ha" }
+  );
+  assert.deepEqual(
+    importer.cleanYoutubeTrack("Bohemian Rhapsody (Remastered 2011)", "Queen - Topic"),
+    { title: "Bohemian Rhapsody", artist: "Queen" }
+  );
+
+  // Verify InnerTube JSON parser in scripts/host-local.mjs
+  const { parseYoutubeMusicInnerTubePage } = await import("../scripts/host-local.mjs");
+  const sampleInnerTube = {
+    header: {
+      musicResponsiveHeaderRenderer: {
+        title: { runs: [{ text: "80s Party Classics" }] }
+      }
+    },
+    contents: {
+      items: [
+        {
+          musicResponsiveListItemRenderer: {
+            flexColumns: [
+              { musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text: "Take On Me" }] } } },
+              { musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text: "a-ha" }, { text: " • " }, { text: "3:46" }] } } },
+              { musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text: "Hunting High and Low" }] } } }
+            ]
+          }
+        },
+        {
+          playlistVideoRenderer: {
+            title: { runs: [{ text: "Queen - Bohemian Rhapsody (Official Video)" }] },
+            shortBylineText: { runs: [{ text: "Queen Official - Topic" }] }
+          }
+        }
+      ],
+      continuations: [{ nextContinuationData: { continuation: "NEXT_TOKEN_123" } }]
+    }
+  };
+  const parsed = parseYoutubeMusicInnerTubePage(sampleInnerTube);
+  assert.equal(parsed.title, "80s Party Classics");
+  assert.equal(parsed.tracks.length, 2);
+  assert.deepEqual(parsed.tracks[0], { title: "Take On Me", artist: "a-ha", album: "Hunting High and Low" });
+  assert.equal(parsed.tracks[1].artist, "Queen Official");
+  assert.equal(parsed.nextContinuation, "NEXT_TOKEN_123");
+
+  // Verify end-to-end importYoutubeMusicPlaylist using mocked local /__tuneline_ytm + iTunes + Deezer
+  const mockFetchFn = async (url) => {
+    if (url.startsWith("./__tuneline_ytm?list=PLTEST12345678")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          title: "My YTM Mix",
+          tracks: [
+            { title: "Take On Me (Official Video)", artist: "a-ha - Topic", album: "Hunting High and Low" },
+            { title: "Queen - Bohemian Rhapsody (Remastered 2011)", artist: "Queen Official", album: "" }
+          ]
+        })
+      };
+    }
+    if (url.includes("itunes.apple.com/search")) {
+      if (url.includes("Take")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            results: [
+              { trackId: 501, artistName: "a-ha", trackName: "Take On Me", collectionName: "Hunting High and Low", releaseDate: "1985-06-01T00:00:00Z", previewUrl: "https://audio.example/take.m4a" },
+              { trackId: 502, artistName: "a-ha", trackName: "Take On Me", collectionName: "Take On Me - Single", releaseDate: "1984-10-19T00:00:00Z", previewUrl: "https://audio.example/take84.m4a" }
+            ]
+          })
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          results: [
+            { trackId: 601, artistName: "Queen", trackName: "Bohemian Rhapsody", collectionName: "Greatest Hits", releaseDate: "1981-10-26T00:00:00Z", previewUrl: "https://audio.example/gh.m4a" },
+            { trackId: 602, artistName: "Queen", trackName: "Bohemian Rhapsody", collectionName: "A Night at the Opera", releaseDate: "1975-10-31T00:00:00Z", previewUrl: "https://audio.example/anato.m4a" }
+          ]
+        })
+      };
+    }
+    throw new Error("unexpected url: " + url);
+  };
+
+  const ytmDeck = await importer.importYoutubeMusicPlaylist(
+    "https://music.youtube.com/playlist?list=PLTEST12345678",
+    [],
+    null,
+    { fetchFn: mockFetchFn, fetchJsonp: async () => ({}), deezerSpacingMs: 0 }
+  );
+
+  assert.equal(ytmDeck.source, "YOUTUBE_MUSIC");
+  assert.equal(ytmDeck.name, "My YTM Mix");
+  assert.equal(ytmDeck.songs.length, 2);
+  assert.equal(ytmDeck.songs[0].title, "Take On Me");
+  assert.equal(ytmDeck.songs[0].artist, "a-ha");
+  assert.equal(ytmDeck.songs[0].year, 1984);
+  assert.equal(ytmDeck.songs[1].title, "Bohemian Rhapsody");
+  assert.equal(ytmDeck.songs[1].artist, "Queen");
+  assert.equal(ytmDeck.songs[1].year, 1975);
+});
+
 test("QR generator and all 8 built-in deck JSON files are valid", () => {
   const svg = qr.renderQrSvg("https://example.github.io/tuneline/?room=K7M4P9", 200);
   assert.ok(svg.startsWith("<svg "));

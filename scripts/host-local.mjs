@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = path.resolve(__dirname, "..", "web");
 const PREFERRED_PORT = Number(process.env.PORT) || 8080;
-const MAX_BODY_BYTES = 65536;
+const MAX_BODY_BYTES = 262144;
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -94,6 +94,143 @@ function sendJson(res, status, obj) {
     "Access-Control-Allow-Headers": "Content-Type"
   });
   res.end(body);
+}
+
+const YTM_SEP_RE = /^[•·,&/\-–—\s]+$/;
+const YTM_DUR_RE = /^\d{1,2}:\d{2}(:\d{2})?$/;
+const YTM_VIEWS_RE = /(?:Aufrufe|views|Wiedergaben|plays)/i;
+
+function joinRuns(textObj) {
+  if (!textObj || typeof textObj !== "object") return "";
+  if (typeof textObj.simpleText === "string" && textObj.simpleText.trim()) return textObj.simpleText.trim();
+  if (!Array.isArray(textObj.runs)) return "";
+  return textObj.runs.map((r) => (r && r.text) || "").join("").trim();
+}
+
+export function parseYoutubeMusicInnerTubePage(rootObj) {
+  let title = "";
+  const tracks = [];
+  let shelfContinuation = null;
+  let fallbackContinuation = null;
+
+  function walk(node) {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+      return;
+    }
+    if (!title && node.musicResponsiveHeaderRenderer && node.musicResponsiveHeaderRenderer.title) {
+      title = joinRuns(node.musicResponsiveHeaderRenderer.title);
+    }
+    if (!title && node.musicDetailHeaderRenderer && node.musicDetailHeaderRenderer.title) {
+      title = joinRuns(node.musicDetailHeaderRenderer.title);
+    }
+    if (!title && node.playlistHeaderRenderer && node.playlistHeaderRenderer.title) {
+      title = joinRuns(node.playlistHeaderRenderer.title);
+    }
+
+    if (node.musicResponsiveListItemRenderer) {
+      const cols = node.musicResponsiveListItemRenderer.flexColumns || [];
+      const colRuns = cols.map((c) => {
+        const textObj = c && c.musicResponsiveListItemFlexColumnRenderer && c.musicResponsiveListItemFlexColumnRenderer.text;
+        return textObj && Array.isArray(textObj.runs) ? textObj.runs.map((r) => (r && r.text) || "") : [];
+      });
+      const trackTitle = (colRuns[0] || []).join("").trim();
+      const artistRuns = (colRuns[1] || [])
+        .map((s) => s.trim())
+        .filter((s) => s && !YTM_SEP_RE.test(s) && !YTM_DUR_RE.test(s) && !YTM_VIEWS_RE.test(s));
+      const albumRuns = (colRuns[2] || [])
+        .map((s) => s.trim())
+        .filter((s) => s && !YTM_SEP_RE.test(s) && !YTM_VIEWS_RE.test(s));
+      if (trackTitle) {
+        tracks.push({
+          title: trackTitle,
+          artist: artistRuns[0] || "",
+          album: albumRuns.join(" ").trim()
+        });
+      }
+      return;
+    }
+
+    if (node.playlistVideoRenderer) {
+      const trackTitle = joinRuns(node.playlistVideoRenderer.title);
+      const artist = joinRuns(node.playlistVideoRenderer.shortBylineText).replace(/\s*-\s*Topic$/i, "").trim();
+      if (trackTitle) {
+        tracks.push({ title: trackTitle, artist, album: "" });
+      }
+      return;
+    }
+
+    const cmdToken = node.continuationEndpoint && node.continuationEndpoint.continuationCommand && node.continuationEndpoint.continuationCommand.token;
+    if (cmdToken && !shelfContinuation) {
+      shelfContinuation = cmdToken;
+    }
+    const nextDataToken = node.nextContinuationData && node.nextContinuationData.continuation;
+    if (nextDataToken && !fallbackContinuation) {
+      fallbackContinuation = nextDataToken;
+    }
+
+    for (const v of Object.values(node)) walk(v);
+  }
+
+  walk(rootObj);
+  return { title, tracks, nextContinuation: shelfContinuation || fallbackContinuation };
+}
+
+export async function fetchYoutubeMusicPlaylist(rawListId, fetchFn = fetch) {
+  const listId = String(rawListId || "").trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 120);
+  if (listId.length < 8) {
+    throw new Error("Ungültige YouTube-Music-Playlist-ID.");
+  }
+  const browseId = listId.startsWith("VL") ? listId : `VL${listId}`;
+  const tracks = [];
+  const seen = new Set();
+  let title = "";
+  let continuation = null;
+
+  for (let page = 0; page < 6; page++) {
+    const body = {
+      context: {
+        client: {
+          clientName: "WEB_REMIX",
+          clientVersion: "1.20240501.01.00",
+          hl: "de",
+          gl: "DE"
+        }
+      }
+    };
+    if (page === 0) body.browseId = browseId;
+    else if (continuation) body.continuation = continuation;
+
+    const resp = await fetchFn("https://music.youtube.com/youtubei/v1/browse?prettyPrint=false", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Origin": "https://music.youtube.com",
+        "Referer": "https://music.youtube.com/"
+      },
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok) {
+      throw new Error(`YouTube Music antwortete mit HTTP ${resp.status}.`);
+    }
+    const json = await resp.json();
+    const parsed = parseYoutubeMusicInnerTubePage(json);
+    if (!title && parsed.title) title = parsed.title;
+    for (const t of parsed.tracks) {
+      const key = `${t.artist.toLowerCase()}::${t.title.toLowerCase()}`;
+      if (t.title && !seen.has(key)) {
+        seen.add(key);
+        tracks.push(t);
+        if (tracks.length >= 500) break;
+      }
+    }
+    continuation = parsed.nextContinuation;
+    if (!continuation || tracks.length >= 500) break;
+  }
+
+  return { title: title || "YouTube Music Playlist", tracks };
 }
 
 export function createLocalHostServer(webDir = WEB_DIR) {
@@ -192,6 +329,23 @@ export function createLocalHostServer(webDir = WEB_DIR) {
         sendJson(res, 400, { ok: false, error: "Unsupported signaling action" });
       } catch (err) {
         sendJson(res, 400, { ok: false, error: err && err.message ? err.message : "Bad signaling request" });
+      }
+      return;
+    }
+
+    if (rel === "__tuneline_ytm") {
+      if (req.method !== "GET") {
+        res.writeHead(405, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Method Not Allowed");
+        return;
+      }
+      try {
+        const parsedUrl = new URL(req.url || "/", "http://127.0.0.1");
+        const listId = parsedUrl.searchParams.get("list") || "";
+        const result = await fetchYoutubeMusicPlaylist(listId);
+        sendJson(res, 200, { ok: true, title: result.title, tracks: result.tracks });
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: (err && err.message) || "YouTube-Music-Playlist konnte nicht geladen werden." });
       }
       return;
     }

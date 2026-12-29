@@ -28,8 +28,8 @@ Nach dem Ablegen dreht sich die Karte für alle sichtbar um, zeigt Erscheinungsj
 
 ![TuneLine Host-Menü – QR-Code und Bühne](docs/screenshots/host-menu.png)
 
-### Playlists & Import (8 Decks + Deezer & CSV/Text)
-Neben 8 eingebauten Decks lassen sich öffentliche Deezer-Playlists und CSV-/Text-Listen direkt im Browser importieren.
+### Playlists & Import (8 Decks + Deezer, YouTube Music & CSV/Text)
+Neben 8 eingebauten Decks lassen sich öffentliche Deezer-Playlists, YouTube-Music-Playlists und CSV-/Text-Listen direkt im Browser importieren.
 
 ![TuneLine Playlists – Deezer-Import und eingebaute Decks](docs/screenshots/playlists.png)
 
@@ -42,8 +42,9 @@ Neben 8 eingebauten Decks lassen sich öffentliche Deezer-Playlists und CSV-/Tex
   - **🎲 Klassisch:** Reihum sortiert der aktive Spieler die verdeckte Karte ein; die anderen schauen live zu. Für Titel & Interpret gibt es bis zu +3 Extrapunkte.
   - **⚔️ Battle:** Alle starten mit derselben Startkarte und legen denselben Song gleichzeitig ein. Wer die Karte nochmal anhebt, gilt erst wieder als eingeloggt, sobald sie liegt – richtige und schnelle Tipps erhalten gestaffelte Speed-Extrapunkte.
 - **8 eingebaute Playlists (> 2.300 Songs):** Direkte 30-Sekunden-Hörproben ohne Login.
-- **Eigene Playlists importieren:**
-  - **Öffentliche Deezer-Links** (bis 500 Songs) mit automatischer Auslesung der echten Erscheinungsjahre & Anti-Best-Of-Korrektur.
+- **Eigene Playlists importieren** *(ermittelt automatisch das früheste Jahr der Erstveröffentlichung statt späterer Remaster/Best-Of-Alben)*:
+  - **Öffentliche Deezer-Links** (bis 500 Songs) mit automatischer Erstveröffentlichungs-Auflösung.
+  - **YouTube Music / YouTube Playlists** (bis 500 Songs, öffentliche & nicht gelistete Links) inkl. automatischer Erstveröffentlichung & 30s-Hörproben.
   - **CSV- & Text-Import** (z. B. Exportify, Soundiiz, TuneMyMusic oder `Interpret - Titel (Jahr)`), inkl. nachträglichem Jahres-Editor.
 - **Mobil-optimiert:** Querformat-Unterstützung, Vollbild-Modus mit Screen Wake Lock (Display bleibt wach) und Touch-Drag-&-Drop.
 

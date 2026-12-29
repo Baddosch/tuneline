@@ -163,6 +163,23 @@ class LocalStaticWebServer(
                     return
                 }
 
+                if (cleanPath == "__tuneline_ytm") {
+                    if (method != "GET") {
+                        writeTextResponse(client, 405, "Method Not Allowed", "text/plain", "Method Not Allowed")
+                        return
+                    }
+                    val query = parseQueryParams(rawQuery)
+                    val listId = query["list"].orEmpty()
+                    try {
+                        val result = YouTubeMusicFetcher.fetchPlaylist(listId)
+                        writeJson(client, 200, "OK", YouTubeMusicFetcher.toJson(result))
+                    } catch (e: Exception) {
+                        val msg = escapeJson(e.message ?: "YouTube-Music-Playlist konnte nicht geladen werden.")
+                        writeJson(client, 400, "Bad Request", """{"ok":false,"error":"$msg"}""")
+                    }
+                    return
+                }
+
                 if (method != "GET" && method != "HEAD") {
                     writeTextResponse(client, 405, "Method Not Allowed", "text/plain", "Method Not Allowed")
                     return
@@ -182,6 +199,19 @@ class LocalStaticWebServer(
                         body = payload.toByteArray(StandardCharsets.UTF_8),
                         cacheControl = "no-store",
                         headOnly = method == "HEAD"
+                    )
+                    return
+                }
+
+                if (cleanPath == "favicon.ico") {
+                    writeBytesResponse(
+                        client = client,
+                        statusCode = 204,
+                        statusText = "No Content",
+                        contentType = "image/x-icon",
+                        body = ByteArray(0),
+                        cacheControl = "public, max-age=86400",
+                        headOnly = true
                     )
                     return
                 }
@@ -357,7 +387,7 @@ class LocalStaticWebServer(
     }
 
     companion object {
-        private const val MAX_BODY_BYTES = 65_536
+        private const val MAX_BODY_BYTES = 262_144
 
         private fun readAsciiLine(input: BufferedInputStream): String? {
             val buf = ByteArrayOutputStream(128)

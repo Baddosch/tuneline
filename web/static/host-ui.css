@@ -12,10 +12,11 @@
               radial-gradient(circle at 88% 85%, rgba(58, 134, 255, 0.15), transparent 48%),
               var(--bg, #F7F8FC);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 20px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tl-launcher-overlay.hidden {
@@ -25,6 +26,7 @@
 .tl-launcher-card {
   width: 100%;
   max-width: 780px;
+  margin: auto 0;
   background: var(--surface, #FFFFFF);
   border: 1.5px solid var(--outline, #DDE2EE);
   border-radius: 26px;
@@ -239,12 +241,27 @@
 }
 
 .tl-launcher-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
   padding: 10px 14px;
   border-radius: 12px;
   font-size: 0.86rem;
   font-weight: 600;
   background: #E3EEFF;
   color: #1554C0;
+}
+
+.tl-status-text {
+  flex: 1 1 160px;
+}
+
+.tl-cancel-btn {
+  min-height: 44px;
+  flex-shrink: 0;
+  touch-action: manipulation;
 }
 
 .tl-launcher-status.error {

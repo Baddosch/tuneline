@@ -34,8 +34,13 @@
     "top of the pops", "mega hits", "megahits", "chart hits", "superhits",
     "100 hits", "50 hits", "hits of the", "best songs", "classics", "klassiker",
     "remaster", "remastered", "anniversary", "deluxe", "reissue", "soundtrack",
-    "party hits", "oldies", "memories", "legende", "legenden", "singles", "hitsingles"
+    "party hits", "oldies", "memories", "legende", "legenden", "singles", "hitsingles",
+    "compilation", "various", "box set", "modern era", "number ones", "motion picture",
+    "inspired by", "live at", "live in", "tribute", "karaoke", "lullaby", "renditions",
+    "cover", "covers", "acoustic", "unplugged", "symphonic", "philharmonic", "orchestra",
+    "piano", "instrumental", "history", "original album"
   ];
+  const YEAR_RANGE_COMP_RE = /\b(19\d{2}|20\d{2})\s*[-–—]\s*(19\d{2}|20\d{2})\b/;
 
   function extractYearFromDateString(raw) {
     if (!raw) return null;
@@ -73,12 +78,62 @@
     return null;
   }
 
+  function extractYoutubePlaylistId(rawInput) {
+    const trimmed = String(rawInput || "").trim();
+    if (!trimmed) return null;
+    const listParam = trimmed.match(/[?&]list=([A-Za-z0-9_-]{8,120})/i);
+    if (listParam) return listParam[1];
+    if (/^(?:PL|OLAK5uy_|RDCLAK5uy_|UU|LL|FL|VL)[A-Za-z0-9_-]{6,120}$/.test(trimmed)) {
+      return trimmed.startsWith("VL") ? trimmed.slice(2) : trimmed;
+    }
+    return null;
+  }
+
   function cleanBaseTitle(raw) {
     return String(raw || "")
       .replace(/\s*[-–—]\s*(?:remaster(?:ed)?|radio edit|single version|album version|original mix|mono|stereo|\d{4}\s*remaster).*$/i, "")
-      .replace(/\s*[(\[](?:[^)\]]*(?:remaster|edit|version|feat\.?|ft\.?|official|audio|video|remix|live|mix|anniversary|deluxe)[^)\]]*)[)\]]/gi, "")
+      .replace(/\s*[(\[](?:[^)\]]*(?:remaster|edit|version|edition|feat\.?|ft\.?|official|audio|video|lyric|lyrics|remix|live|mix|anniversary|deluxe|hd|4k|visualizer)[^)\]]*)[)\]]/gi, "")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function cleanYoutubeTrack(rawTitle, rawArtist) {
+    const rawT = String(rawTitle || "").trim();
+    let title = cleanBaseTitle(rawT) || rawT;
+    let artist = String(rawArtist || "")
+      .replace(/\s*-\s*Topic$/i, "")
+      .replace(/\s*Official(?:\s+Artist)?(?:\s+Channel)?$/i, "")
+      .replace(/VEVO$/i, "")
+      .trim();
+
+    const normSimple = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const isLabelChannel = /\b(?:records|music|tv|channel|lyrics|sounds|media|entertainment|rhino|sony|warner|universal|atlantic|recordings|hits|audio|video)\b/i.test(artist);
+
+    for (const sep of [" - ", " – ", " — "]) {
+      const idx = title.indexOf(sep);
+      if (idx > 0 && idx + sep.length < title.length) {
+        const left = title.slice(0, idx).trim();
+        const right = title.slice(idx + sep.length).trim();
+        const leftNorm = normSimple(left);
+        const artistNorm = normSimple(artist);
+        const artistMatchesLeft = !!(
+          leftNorm &&
+          artistNorm &&
+          (leftNorm === artistNorm || artistNorm.includes(leftNorm) || leftNorm.includes(artistNorm))
+        );
+        if (!artist || artist.toLowerCase() === "unbekannt" || artistMatchesLeft || isLabelChannel) {
+          artist = left;
+          title = cleanBaseTitle(right) || right;
+        }
+        break;
+      }
+    }
+
+    const cleanedTitle = cleanBaseTitle(title) || title;
+    return {
+      title: cleanedTitle,
+      artist: artist || "Unbekannt"
+    };
   }
 
   function primaryArtistName(raw) {
@@ -98,6 +153,7 @@
 
   function isLikelyCompilationOrRemaster(albumTitle, trackTitle) {
     const combined = `${albumTitle || ""} ${trackTitle || ""}`.toLowerCase();
+    if (YEAR_RANGE_COMP_RE.test(combined)) return true;
     return COMPILATION_KEYWORDS.some((kw) => combined.includes(kw));
   }
 
@@ -409,26 +465,47 @@
     }
     const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=${limit}`;
     const fn = fetchFn || (typeof fetch === "function" ? fetch : null);
+    let fetchFailed = false;
     if (fn) {
       try {
         const res = await fetchWithTimeout(url, { cache: "no-store" }, 7000, fn);
         if (res.status === 403 || res.status === 429) {
-          if (rateState) rateState.itunesCooldownUntil = Date.now() + 25000;
+          if (rateState) {
+            rateState.itunesCooldownUntil = Date.now() + 30000;
+            rateState.itunesConsecutiveFailures = (rateState.itunesConsecutiveFailures || 0) + 1;
+          }
           return [];
         }
         if (res.ok) {
           const data = await res.json();
+          if (rateState) rateState.itunesConsecutiveFailures = 0;
           if (data && Array.isArray(data.results)) return data.results;
         }
       } catch (_) {
-        // Fall through to JSONP fallback when CORS fetch is blocked
+        fetchFailed = true;
+        // Fall through to JSONP fallback when CORS fetch is blocked or rate-limited without CORS headers
       }
     }
-    if (!fetchJsonp) return [];
+    if (!fetchJsonp) {
+      if (fetchFailed && rateState) {
+        rateState.itunesConsecutiveFailures = (rateState.itunesConsecutiveFailures || 0) + 1;
+        if (rateState.itunesConsecutiveFailures >= 2) {
+          rateState.itunesCooldownUntil = Date.now() + 30000;
+        }
+      }
+      return [];
+    }
     try {
       const data = await fetchJsonp(url);
+      if (rateState) rateState.itunesConsecutiveFailures = 0;
       return (data && Array.isArray(data.results)) ? data.results : [];
     } catch (_) {
+      if (rateState) {
+        rateState.itunesConsecutiveFailures = (rateState.itunesConsecutiveFailures || 0) + 1;
+        if (rateState.itunesConsecutiveFailures >= 2) {
+          rateState.itunesCooldownUntil = Date.now() + 30000;
+        }
+      }
       return [];
     }
   }
@@ -439,45 +516,60 @@
     const term = `${primaryArtist === "Unbekannt" ? "" : primaryArtist} ${baseTitle}`.trim();
     if (!term) return null;
 
-    const items = await queryItunesSearch(term, 12, fetchJsonp, fetchFn, rateState);
+    const items = await queryItunesSearch(term, 25, fetchJsonp, fetchFn, rateState);
     if (!items.length) return null;
 
     const expectedKey = normalizeTrackKey(primaryArtist, baseTitle);
+    const expectedArtistNorm = expectedKey.split("::")[0];
     let earliestOriginal = null;
     let earliestAny = null;
     let bestPreviewItem = null;
+    let fallbackArtistMatch = null;
 
     for (const item of items) {
       if (!item) continue;
       const key = normalizeTrackKey(item.artistName, item.trackName);
       const isExact = key === expectedKey;
-      if (!bestPreviewItem && isExact && item.previewUrl) bestPreviewItem = item;
+      const artistNorm = key.split("::")[0];
+      const sameArtist = expectedArtistNorm && artistNorm === expectedArtistNorm;
+      const isComp = isLikelyCompilationOrRemaster(item.collectionName, item.trackName);
+
+      if (isExact && item.previewUrl) {
+        if (!bestPreviewItem || (!isComp && isLikelyCompilationOrRemaster(bestPreviewItem.collectionName, bestPreviewItem.trackName))) {
+          bestPreviewItem = item;
+        }
+      }
+      if (!fallbackArtistMatch && sameArtist && item.previewUrl) {
+        fallbackArtistMatch = item;
+      }
 
       const y = extractYearFromDateString(item.releaseDate);
       if (!y || y < 1920 || y > 2029) continue;
 
       if (isExact) {
         if (!earliestAny || y < earliestAny) earliestAny = y;
-        if (!isLikelyCompilationOrRemaster(item.collectionName, item.trackName)) {
+        if (!isComp) {
           if (!earliestOriginal || y < earliestOriginal) earliestOriginal = y;
         }
       }
     }
 
     if (!bestPreviewItem) {
-      bestPreviewItem = items.find((it) => it && it.previewUrl) || items[0];
+      bestPreviewItem = fallbackArtistMatch || items.find((it) => it && it.previewUrl) || items[0];
     }
-    const fallbackYear = bestPreviewItem ? extractYearFromDateString(bestPreviewItem.releaseDate) : null;
+    // Only trust a non-exact fallback year if artist matches cleanly (never a cover/tribute year)
+    const fallbackYear = fallbackArtistMatch ? extractYearFromDateString(fallbackArtistMatch.releaseDate) : null;
 
     return {
       year: earliestOriginal || earliestAny || fallbackYear || null,
+      hasOriginalMatch: !!earliestOriginal,
       itunesTrackId: bestPreviewItem && bestPreviewItem.trackId ? Number(bestPreviewItem.trackId) : null,
       previewUrl: bestPreviewItem && bestPreviewItem.previewUrl ? bestPreviewItem.previewUrl : null,
       albumTitle: bestPreviewItem && bestPreviewItem.collectionName ? bestPreviewItem.collectionName : ""
     };
   }
 
-  async function findEarliestDeezerOriginalYear(title, artist, fetchJsonp, albumYearCache, rateState) {
+  async function findEarliestDeezerOriginalMeta(title, artist, fetchJsonp, albumYearCache, rateState) {
     if (!fetchJsonp) return null;
     const baseTitle = cleanBaseTitle(title);
     const primaryArtist = primaryArtistName(artist);
@@ -488,49 +580,56 @@
       : baseTitle;
     const data = await fetchDeezerJsonpWithRetry(
       fetchJsonp,
-      `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=8&output=jsonp`,
+      `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=15&output=jsonp`,
       rateState
     );
     const items = (data && Array.isArray(data.data)) ? data.data : [];
     if (!items.length) return null;
 
     const expectedKey = normalizeTrackKey(primaryArtist, baseTitle);
-    const albumIds = [];
+    const originalAlbumIds = [];
+    const fallbackAlbumIds = [];
     const seenAlbums = new Set();
+    let bestTrackId = null;
 
-    // Prioritize exact-title non-compilation albums first
     for (const item of items) {
-      if (!item || !item.album || !item.album.id) continue;
+      if (!item) continue;
       const key = normalizeTrackKey(item.artist && item.artist.name, item.title || item.title_short);
-      if (primaryArtist !== "Unbekannt" && key !== expectedKey) continue;
-      if (isLikelyCompilationOrRemaster(item.album.title, item.title)) continue;
-      const aid = Number(item.album.id);
-      if (!seenAlbums.has(aid)) {
-        seenAlbums.add(aid);
-        albumIds.push(aid);
-      }
-    }
+      const isExact = primaryArtist === "Unbekannt" || key === expectedKey;
+      if (!isExact) continue;
 
-    // Fallback: include any matching track's album if all looked like compilations
-    if (albumIds.length === 0) {
-      for (const item of items.slice(0, 3)) {
-        if (!item || !item.album || !item.album.id) continue;
+      const isComp = isLikelyCompilationOrRemaster(item.album && item.album.title, item.title);
+      if (item.id && (!bestTrackId || !isComp)) {
+        if (!bestTrackId) bestTrackId = Number(item.id);
+      }
+
+      if (item.album && item.album.id) {
         const aid = Number(item.album.id);
         if (!seenAlbums.has(aid)) {
           seenAlbums.add(aid);
-          albumIds.push(aid);
+          if (!isComp) originalAlbumIds.push(aid);
+          else fallbackAlbumIds.push(aid);
         }
       }
     }
 
+    if (!bestTrackId && items[0] && items[0].id) {
+      bestTrackId = Number(items[0].id);
+    }
+
+    // Prefer earliest release year across non-compilation studio albums first
     let earliest = null;
-    for (const aid of albumIds.slice(0, 3)) {
+    const toCheck = originalAlbumIds.length > 0 ? originalAlbumIds.slice(0, 5) : fallbackAlbumIds.slice(0, 3);
+    for (const aid of toCheck) {
       const y = await lookupDeezerAlbumYear(aid, fetchJsonp, albumYearCache, rateState);
       if (y && (!earliest || y < earliest)) {
         earliest = y;
       }
     }
-    return earliest;
+    return {
+      year: earliest,
+      deezerTrackId: bestTrackId
+    };
   }
 
   async function enrichCandidates(candidates, builtInDecks, deckPrefix, onProgress, deps = {}) {
@@ -549,7 +648,7 @@
     for (let i = 0; i < total; i++) {
       const c = candidates[i];
       if (onProgress) {
-        onProgress({ processed: i, total, stage: `Prüfe Erscheinungsjahre & Hörproben (${i + 1}/${total})…` });
+        onProgress({ processed: i, total, stage: `Prüfe Erstveröffentlichung & Hörproben (${i + 1}/${total})…` });
       }
 
       const key = normalizeTrackKey(c.artist, c.title);
@@ -574,8 +673,7 @@
       let previewUrl = null;
       let albumTitle = c.album || "";
 
-      // Stage 1: Resolve real release_date directly from Deezer /track/{id} and /album/{id}
-      // (Deezer /playlist/{id}/tracks omits release_date on every item!)
+      // Stage 1: Resolve release_date directly from Deezer /track/{id} and /album/{id}
       if (deezerTrackId && fetchJsonp) {
         if (!year && deezerAlbumId && albumYearCache.has(deezerAlbumId)) {
           const cachedAlbumYear = albumYearCache.get(deezerAlbumId);
@@ -607,25 +705,30 @@
         }
       }
 
-      // Stage 2: CSV/Text tracks without Deezer year OR Anti-Best-Of check for compilations/remasters
       const suspectComp = isLikelyCompilationOrRemaster(albumTitle, c.title);
-      if (!year || suspectComp || !deezerTrackId) {
-        const itunesMeta = await findItunesTrackMeta(c.title, c.artist, fetchJsonp, fetchFn, rateState);
-        if (itunesMeta) {
-          if (!deezerTrackId && itunesMeta.itunesTrackId) itunesTrackId = itunesMeta.itunesTrackId;
-          if (!deezerTrackId && itunesMeta.previewUrl) previewUrl = itunesMeta.previewUrl;
-          if (!albumTitle && itunesMeta.albumTitle) albumTitle = itunesMeta.albumTitle;
-          if (itunesMeta.year && (!year || itunesMeta.year < year)) {
-            year = itunesMeta.year;
-          }
+
+      // Stage 2: ALWAYS search iTunes (limit=25) to find the true earliest original release year
+      // (catches reissues/remasters/compilations even without obvious album title keywords!)
+      const itunesMeta = await findItunesTrackMeta(c.title, c.artist, fetchJsonp, fetchFn, rateState);
+      if (itunesMeta) {
+        if (!deezerTrackId && itunesMeta.itunesTrackId) itunesTrackId = itunesMeta.itunesTrackId;
+        if (!deezerTrackId && itunesMeta.previewUrl) previewUrl = itunesMeta.previewUrl;
+        if (!albumTitle && itunesMeta.albumTitle) albumTitle = itunesMeta.albumTitle;
+        if (itunesMeta.year && (!year || itunesMeta.year < year || (suspectComp && itunesMeta.hasOriginalMatch))) {
+          year = itunesMeta.year;
         }
       }
 
-      // Stage 3: Deezer Search fallback when year is still missing or compilation needs earlier album
-      if (fetchJsonp && (!year || suspectComp)) {
-        const earliestDz = await findEarliestDeezerOriginalYear(c.title, c.artist, fetchJsonp, albumYearCache, rateState);
-        if (earliestDz && (!year || earliestDz < year)) {
-          year = earliestDz;
+      // Stage 3: Deezer Search for earliest non-compilation album year + audio fallback when iTunes is cooling down or incomplete
+      const hasAudio = !!(deezerTrackId || itunesTrackId || previewUrl);
+      const needsDeezerSearch = !hasAudio || !year || suspectComp || !itunesMeta || !itunesMeta.hasOriginalMatch;
+      if (fetchJsonp && needsDeezerSearch) {
+        const dzMeta = await findEarliestDeezerOriginalMeta(c.title, c.artist, fetchJsonp, albumYearCache, rateState);
+        if (dzMeta) {
+          if (!deezerTrackId && dzMeta.deezerTrackId) deezerTrackId = dzMeta.deezerTrackId;
+          if (dzMeta.year && (!year || dzMeta.year < year)) {
+            year = dzMeta.year;
+          }
         }
       }
 
@@ -715,13 +818,143 @@
     return deck;
   }
 
-  async function importCsvOrTextPlaylist(rawContent, customDeckName, builtInDecks, onProgress) {
+  async function importYoutubeMusicPlaylist(rawUrl, builtInDecks, onProgress, deps = {}) {
+    const playlistId = extractYoutubePlaylistId(rawUrl);
+    if (!playlistId) {
+      throw new Error("Bitte einen gültigen öffentlichen YouTube-Music- oder YouTube-Playlist-Link einfügen.");
+    }
+    const fetchFn = deps.fetchFn || (typeof fetch === "function" ? fetch : null);
+    if (!fetchFn) throw new Error("Fetch API nicht verfügbar.");
+
+    if (onProgress) onProgress({ processed: 0, total: 0, stage: "Lade YouTube-Music-Playlist…" });
+
+    let playlistTitle = "";
+    let rawTracks = [];
+
+    // 1. Try local TuneLine server endpoint first (works 100% natively in Android App & PC/Mac local server!)
+    try {
+      const localRes = await fetchWithTimeout(
+        `./__tuneline_ytm?list=${encodeURIComponent(playlistId)}`,
+        { cache: "no-store" },
+        18000,
+        fetchFn
+      );
+      if (localRes && localRes.ok) {
+        const data = await localRes.json();
+        if (data && data.ok && Array.isArray(data.tracks) && data.tracks.length > 0) {
+          playlistTitle = data.title || "";
+          rawTracks = data.tracks;
+        }
+      }
+    } catch (_) {
+      // Static GitHub Pages without local proxy -> try CORS-enabled public Piped APIs below
+    }
+
+    // 2. Fallback for static GitHub Pages via public CORS-enabled Piped playlist APIs (paginated up to 500 tracks)
+    if (rawTracks.length === 0) {
+      const pipedHosts = deps.pipedHosts || [
+        "https://pipedapi.kavin.rocks",
+        "https://api.piped.private.coffee"
+      ];
+      for (const host of pipedHosts) {
+        try {
+          const res = await fetchWithTimeout(
+            `${host}/playlists/${encodeURIComponent(playlistId)}`,
+            { cache: "no-store" },
+            9000,
+            fetchFn
+          );
+          if (!res || !res.ok) continue;
+          const data = await res.json();
+          const streams = (data && Array.isArray(data.relatedStreams)) ? data.relatedStreams : [];
+          if (streams.length > 0) {
+            playlistTitle = data.name || "";
+            rawTracks = streams.map((s) => ({
+              title: s.title || "",
+              artist: s.uploaderName || "",
+              album: ""
+            }));
+            let nextpage = data.nextpage || null;
+            for (let p = 0; p < 5 && nextpage && rawTracks.length < MAX_IMPORT_SONGS; p++) {
+              try {
+                const nextRes = await fetchWithTimeout(
+                  `${host}/nextpage/playlists/${encodeURIComponent(playlistId)}?nextpage=${encodeURIComponent(nextpage)}`,
+                  { cache: "no-store" },
+                  9000,
+                  fetchFn
+                );
+                if (!nextRes || !nextRes.ok) break;
+                const nextData = await nextRes.json();
+                const more = (nextData && Array.isArray(nextData.relatedStreams)) ? nextData.relatedStreams : [];
+                if (!more.length) break;
+                for (const s of more) {
+                  rawTracks.push({ title: s.title || "", artist: s.uploaderName || "", album: "" });
+                  if (rawTracks.length >= MAX_IMPORT_SONGS) break;
+                }
+                nextpage = nextData.nextpage || null;
+              } catch (_) {
+                break;
+              }
+            }
+            break;
+          }
+        } catch (_) {}
+      }
+    }
+
+    if (rawTracks.length === 0) {
+      throw new Error(
+        "YouTube-Music-Playlist konnte nicht geladen werden. Stelle sicher, dass sie öffentlich oder nicht gelistet ist (direkter YouTube-Import funktioniert am zuverlässigsten in der lokalen App / am lokalen Server)."
+      );
+    }
+
+    const candidates = [];
+    const seen = new Set();
+    for (const item of rawTracks) {
+      const cleaned = cleanYoutubeTrack(item.title, item.artist);
+      if (!cleaned.title) continue;
+      const key = `${cleaned.artist.toLowerCase()}::${cleaned.title.toLowerCase()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        candidates.push({
+          title: cleaned.title,
+          artist: cleaned.artist,
+          album: item.album || "",
+          sourceYear: null,
+          deezerTrackId: null,
+          deezerAlbumId: null
+        });
+        if (candidates.length >= MAX_IMPORT_SONGS) break;
+      }
+    }
+
+    if (candidates.length === 0) {
+      throw new Error("Keine Songs in dieser YouTube-Music-Playlist gefunden.");
+    }
+
+    const deckId = `ytm_${playlistId.slice(0, 18)}_${Date.now().toString(36)}`;
+    const songs = await enrichCandidates(candidates, builtInDecks, deckId, onProgress, deps);
+    const deck = {
+      id: deckId,
+      name: (playlistTitle || "YouTube Music Playlist").trim(),
+      subtitle: `${songs.length} Songs · YouTube Music`,
+      accentHex: "#FF0033",
+      badgeIcon: "youtube",
+      source: "YOUTUBE_MUSIC",
+      sourceUrl: rawUrl.trim(),
+      songs
+    };
+    saveCustomDeck(deck);
+    return deck;
+  }
+
+  async function importCsvOrTextPlaylist(rawContent, customDeckName, builtInDecks, onProgress, deps = {}) {
     const parsed = parseCsvOrText(rawContent, customDeckName || "CSV / Text Playlist");
     if (!parsed.tracks.length) {
       throw new Error("Keine gültigen Song-Zeilen erkannt (Format: CSV mit Titel & Interpret oder „Interpret - Titel“).");
     }
     const deckId = `csv_${Date.now().toString(36)}`;
-    const songs = await enrichCandidates(parsed.tracks, builtInDecks, deckId, onProgress);
+    const songs = await enrichCandidates(parsed.tracks, builtInDecks, deckId, onProgress, deps);
     const deck = {
       id: deckId,
       name: parsed.playlistTitle,
@@ -739,7 +972,9 @@
     MAX_IMPORT_SONGS,
     extractYearFromDateString,
     extractDeezerPlaylistId,
+    extractYoutubePlaylistId,
     cleanBaseTitle,
+    cleanYoutubeTrack,
     primaryArtistName,
     normalizeTrackKey,
     isLikelyCompilationOrRemaster,
@@ -756,6 +991,7 @@
     saveActiveDeckId,
     enrichCandidates,
     importDeezerPlaylist,
+    importYoutubeMusicPlaylist,
     importCsvOrTextPlaylist
   };
 
