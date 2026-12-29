@@ -1,0 +1,1935 @@
+(() => {
+  const EMOJIS = ["🎧", "🎸", "🎤", "🎹", "🥁", "🎺", "💿", "⭐"];
+  const COLORS = ["#FF4D6D", "#3A86FF", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899", "#0EA5E9", "#F97316"];
+
+  let playerId = localStorage.getItem("tuneline_player_id") || "";
+  let playerName = localStorage.getItem("tuneline_player_name") || "";
+  let selectedEmoji = localStorage.getItem("tuneline_avatar_emoji") || EMOJIS[0];
+  let selectedColor = localStorage.getItem("tuneline_avatar_color") || COLORS[0];
+
+  let currentState = null;
+  let selectedSlot = null;
+  let lastActiveTurnKey = "";
+  let lastRenderedBoardKey = "";
+  let lastViewedPlayerId = "";
+  let lastSpecHoveredSlot = null;
+  let lastRevealSignature = "";
+  let lastWonSongId = "";
+  let lastStatusBanner = "";
+  let spectatorMode = "active"; // "active" = live active player's cards, "mine" = my own cards
+  let revealAnimTimers = [];
+  let eventSource = null;
+  let timerAnchorLocalMs = 0;
+  let timerAnchorRemainingMs = 0;
+  let timerTotalMs = 0;
+  let timerRunning = false;
+  let forceEditProfile = false;
+  let hostEmbeddedFullscreen = false;
+  let iosFocusMode = false;
+
+  // Screen Wake Lock state (keeps phone display awake while in Fullscreen / Focus Mode)
+  let screenWakeLock = null;
+  let wakeLockRequestInFlight = false;
+  let keepAwakeVideoEl = null;
+  let keepAwakeStream = null;
+  let keepAwakeCanvasTimer = null;
+  let keepAwakeAudioCtx = null;
+  let keepAwakeFallbackActive = false;
+
+  // Drag & Drop state (Pointer Events for touch + mouse!)
+  let dragActive = false;
+  let dragPointerId = null;
+  let dragSourceEl = null;
+  let dragOriginSlot = null;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+  let hoveredSlotIdx = null;
+  let autoScrollDir = 0;
+  let dragHasEnteredBoard = false;
+  let dragArmedLeftEdge = false;
+  let dragArmedRightEdge = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  function isHostEmbeddedWebView() {
+    return !!(window.TuneLineHost && typeof window.TuneLineHost.toggleFullscreen === "function");
+  }
+
+  // Fullscreen & iPhone Safari Focus Mode support
+  function supportsNativeFullscreen() {
+    if (isHostEmbeddedWebView()) {
+      return true;
+    }
+    const el = document.documentElement;
+    return !!(
+      (document.fullscreenEnabled && typeof el.requestFullscreen === "function") ||
+      (document.webkitFullscreenEnabled && typeof el.webkitRequestFullscreen === "function")
+    );
+  }
+
+  function isBrowserFullscreen() {
+    return !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.msFullscreenElement ||
+      hostEmbeddedFullscreen ||
+      iosFocusMode
+    );
+  }
+
+  function isStandaloneFullscreen() {
+    return !!(
+      window.navigator.standalone === true ||
+      (window.matchMedia && (
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: standalone)").matches
+      ))
+    );
+  }
+
+  function shouldKeepScreenAwake() {
+    return isBrowserFullscreen() || isStandaloneFullscreen();
+  }
+
+  function stopKeepAwakeVideoFallback() {
+    keepAwakeFallbackActive = false;
+    if (keepAwakeCanvasTimer) {
+      clearInterval(keepAwakeCanvasTimer);
+      keepAwakeCanvasTimer = null;
+    }
+    if (keepAwakeVideoEl) {
+      try { keepAwakeVideoEl.pause(); } catch (_) {}
+      try { keepAwakeVideoEl.srcObject = null; } catch (_) {}
+      try { keepAwakeVideoEl.remove(); } catch (_) {}
+      keepAwakeVideoEl = null;
+    }
+    if (keepAwakeStream) {
+      try { keepAwakeStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      keepAwakeStream = null;
+    }
+    if (keepAwakeAudioCtx) {
+      try { keepAwakeAudioCtx.close(); } catch (_) {}
+      keepAwakeAudioCtx = null;
+    }
+  }
+
+  function startKeepAwakeVideoFallback() {
+    if (isHostEmbeddedWebView()) return;
+    if (keepAwakeFallbackActive && keepAwakeVideoEl && !keepAwakeVideoEl.paused) return;
+
+    try {
+      stopKeepAwakeVideoFallback();
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 16;
+      canvas.height = 16;
+      const ctx = canvas.getContext("2d");
+      if (!ctx || typeof canvas.captureStream !== "function") return;
+
+      let tick = 0;
+      const paintFrame = () => {
+        ctx.fillStyle = (tick++ % 2 === 0) ? "#F7F8FC" : "#F6F7FB";
+        ctx.fillRect(0, 0, 16, 16);
+      };
+      paintFrame();
+
+      const stream = canvas.captureStream(1);
+      keepAwakeStream = stream;
+
+      // Attach an inaudible audio track so mobile browsers over plain HTTP LAN
+      // (where navigator.wakeLock is unavailable) reliably engage their display wake lock.
+      let hasSilentAudio = false;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const audioCtx = new AudioCtx();
+          const dest = audioCtx.createMediaStreamDestination();
+          const gain = audioCtx.createGain();
+          gain.gain.value = 0.0001;
+          const osc = audioCtx.createOscillator();
+          osc.frequency.value = 20;
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start();
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+          keepAwakeAudioCtx = audioCtx;
+          hasSilentAudio = true;
+        }
+      } catch (_) {
+        hasSilentAudio = false;
+      }
+
+      const video = document.createElement("video");
+      video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "");
+      video.setAttribute("aria-hidden", "true");
+      video.tabIndex = -1;
+      video.loop = true;
+      video.disableRemotePlayback = true;
+      video.disablePictureInPicture = true;
+      video.muted = !hasSilentAudio;
+      video.volume = hasSilentAudio ? 0.01 : 0;
+      video.srcObject = stream;
+      // Visible to browser layout (>=20% viewport for Chromium VideoWakeLock) while invisible & click-through
+      video.style.cssText =
+        "position:fixed;top:0;left:0;width:55vw;height:55vh;opacity:0.001;pointer-events:none;z-index:9999;";
+      document.body.appendChild(video);
+      keepAwakeVideoEl = video;
+      keepAwakeFallbackActive = true;
+
+      keepAwakeCanvasTimer = setInterval(() => {
+        if (document.visibilityState === "visible" && keepAwakeFallbackActive) {
+          paintFrame();
+        }
+      }, 1500);
+
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          // If unmuted autoplay was blocked (e.g. non-gesture resume), retry muted
+          if (!keepAwakeVideoEl) return;
+          keepAwakeVideoEl.muted = true;
+          keepAwakeVideoEl.play().catch(() => {
+            stopKeepAwakeVideoFallback();
+          });
+        });
+      }
+    } catch (_) {
+      stopKeepAwakeVideoFallback();
+    }
+  }
+
+  async function requestNativeScreenWakeLock() {
+    if (isHostEmbeddedWebView()) return true;
+    if (screenWakeLock && !screenWakeLock.released) return true;
+    if (!("wakeLock" in navigator) || !navigator.wakeLock || typeof navigator.wakeLock.request !== "function") {
+      return false;
+    }
+    if (wakeLockRequestInFlight) return true;
+    wakeLockRequestInFlight = true;
+    try {
+      const sentinel = await navigator.wakeLock.request("screen");
+      screenWakeLock = sentinel;
+      sentinel.addEventListener("release", () => {
+        if (screenWakeLock === sentinel) {
+          screenWakeLock = null;
+        }
+        if (document.visibilityState === "visible" && shouldKeepScreenAwake()) {
+          syncScreenWakeLock();
+        }
+      });
+      // Native Wake Lock succeeded — stop fallback video if it was pre-armed
+      stopKeepAwakeVideoFallback();
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      wakeLockRequestInFlight = false;
+    }
+  }
+
+  function releaseScreenWakeLock() {
+    if (screenWakeLock) {
+      const sentinel = screenWakeLock;
+      screenWakeLock = null;
+      try { sentinel.release().catch(() => {}); } catch (_) {}
+    }
+    stopKeepAwakeVideoFallback();
+  }
+
+  function armWakeLockFromGesture() {
+    if (isHostEmbeddedWebView()) return;
+    const hasNativeApi = !!(
+      window.isSecureContext &&
+      "wakeLock" in navigator &&
+      navigator.wakeLock &&
+      typeof navigator.wakeLock.request === "function"
+    );
+    if (hasNativeApi) {
+      requestNativeScreenWakeLock().then((ok) => {
+        if (!ok && shouldKeepScreenAwake()) {
+          startKeepAwakeVideoFallback();
+        }
+      });
+    } else {
+      // Plain HTTP LAN (e.g. http://192.168.x.x:8080): start silent keep-awake video immediately inside gesture
+      startKeepAwakeVideoFallback();
+    }
+  }
+
+  async function syncScreenWakeLock() {
+    if (isHostEmbeddedWebView()) return;
+    if (!shouldKeepScreenAwake()) {
+      releaseScreenWakeLock();
+      return;
+    }
+    if (document.visibilityState !== "visible") return;
+    const nativeOk = await requestNativeScreenWakeLock();
+    if (!nativeOk && shouldKeepScreenAwake()) {
+      startKeepAwakeVideoFallback();
+    }
+  }
+
+  function updateFullscreenButtonUI() {
+    const active = isBrowserFullscreen();
+    const nativeSupported = supportsNativeFullscreen();
+    const btn = $("btnFullscreen");
+    if (!btn) return;
+    btn.classList.toggle("active", active);
+    btn.title = active
+      ? "Vollbild beenden (Bildschirm bleibt aktiv)"
+      : "Vollbild & Querformat (Bildschirm bleibt aktiv)";
+    $("fullscreenIcon").textContent = active ? "⤢" : "⛶";
+    if (!nativeSupported) {
+      $("fullscreenLabel").textContent = active ? "Normal" : "Fokus";
+    } else {
+      $("fullscreenLabel").textContent = active ? "Beenden" : "Vollbild";
+    }
+  }
+
+  window.onHostFullscreenChanged = (isFullscreen) => {
+    hostEmbeddedFullscreen = !!isFullscreen;
+    updateFullscreenButtonUI();
+  };
+
+  async function toggleFullscreen() {
+    if (isHostEmbeddedWebView()) {
+      window.TuneLineHost.toggleFullscreen();
+      return;
+    }
+
+    // iPhone Safari fallback: native Fullscreen API is blocked by iOS WebKit
+    if (!supportsNativeFullscreen()) {
+      iosFocusMode = !iosFocusMode;
+      document.body.classList.toggle("ios-focus-mode", iosFocusMode);
+      if (iosFocusMode) {
+        armWakeLockFromGesture();
+        try { window.scrollTo(0, 1); } catch (_) {}
+        if (sessionStorage.getItem("tuneline_hide_ios_tip") !== "1") {
+          $("iosFullscreenTip").classList.remove("hidden");
+        }
+        showToast("Fokus-Modus aktiv – Bildschirm bleibt wach.");
+      } else {
+        $("iosFullscreenTip").classList.add("hidden");
+        releaseScreenWakeLock();
+      }
+      updateFullscreenButtonUI();
+      return;
+    }
+
+    const entering = !isBrowserFullscreen();
+    if (entering) {
+      // Arm synchronously inside click gesture before awaiting requestFullscreen
+      armWakeLockFromGesture();
+    }
+
+    try {
+      if (entering) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          screen.orientation.lock("landscape").catch(() => {});
+        }
+        showToast("Vollbild aktiv – Bildschirm bleibt wach.");
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        if (screen.orientation && typeof screen.orientation.unlock === "function") {
+          try { screen.orientation.unlock(); } catch (_) {}
+        }
+      }
+    } catch (_) {
+      // Fallback to compact focus mode if browser rejects requestFullscreen
+      iosFocusMode = !iosFocusMode;
+      document.body.classList.toggle("ios-focus-mode", iosFocusMode);
+      if (iosFocusMode) {
+        armWakeLockFromGesture();
+        showToast("Fokus-Modus aktiv – Bildschirm bleibt wach.");
+      }
+    } finally {
+      updateFullscreenButtonUI();
+      syncScreenWakeLock();
+    }
+  }
+
+  function handleFullscreenChange() {
+    updateFullscreenButtonUI();
+    syncScreenWakeLock();
+  }
+
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      syncScreenWakeLock();
+    }
+  });
+  // Re-arm wake lock on player touch if browser throttled/paused it (e.g., after tab switch or iOS Home Screen launch)
+  document.addEventListener("pointerdown", () => {
+    if (isHostEmbeddedWebView() || !shouldKeepScreenAwake()) return;
+    const nativeHeld = !!(screenWakeLock && !screenWakeLock.released);
+    const fallbackPlaying = !!(keepAwakeFallbackActive && keepAwakeVideoEl && !keepAwakeVideoEl.paused);
+    if (!nativeHeld && !fallbackPlaying) {
+      armWakeLockFromGesture();
+    }
+  }, { passive: true });
+  window.addEventListener("pagehide", releaseScreenWakeLock);
+
+  function initPickers() {
+    const ep = $("emojiPicker");
+    const cp = $("colorPicker");
+    ep.innerHTML = "";
+    cp.innerHTML = "";
+
+    EMOJIS.forEach((em) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "emoji-opt" + (em === selectedEmoji ? " selected" : "");
+      btn.textContent = em;
+      btn.onclick = () => {
+        selectedEmoji = em;
+        ep.querySelectorAll(".emoji-opt").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+      };
+      ep.appendChild(btn);
+    });
+
+    COLORS.forEach((col) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "color-opt" + (col === selectedColor ? " selected" : "");
+      btn.style.background = col;
+      btn.setAttribute("aria-label", col);
+      btn.onclick = () => {
+        selectedColor = col;
+        cp.querySelectorAll(".color-opt").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+      };
+      cp.appendChild(btn);
+    });
+
+    if (playerName) $("playerNameInput").value = playerName;
+    if (sessionStorage.getItem("tuneline_hide_rotate_hint") === "1") {
+      $("landscapeHint").classList.add("hidden");
+    }
+  }
+
+  function canCurrentUserPlace(state) {
+    if (!state || state.phase !== "TURN_ACTIVE") return false;
+    if (state.gameMode === "BATTLE") {
+      return true; // Players can place initially AND reposition their locked face-down card until reveal!
+    }
+    return state.activePlayerId === playerId;
+  }
+
+  function sendSlotPreviewIfClassic(slotIdx) {
+    if (currentState && currentState.gameMode === "BATTLE") return;
+    apiPost("/api/preview", { playerId, slotIndex: slotIdx }).catch(() => {});
+  }
+
+  function cancelActiveDrag() {
+    if (!dragActive) return;
+    dragActive = false;
+    dragPointerId = null;
+    autoScrollDir = 0;
+    dragHasEnteredBoard = false;
+    dragArmedLeftEdge = false;
+    dragArmedRightEdge = false;
+    hoveredSlotIdx = null;
+    dragOriginSlot = null;
+
+    if (dragSourceEl) {
+      dragSourceEl.classList.remove("is-dragging", "drag-over-origin");
+      dragSourceEl = null;
+    }
+    const board = $("timelineScroll");
+    if (board) board.classList.remove("dragging-active");
+    const ghost = $("dragGhost");
+    if (ghost) ghost.classList.add("hidden", "over-slot");
+    clearDragHoverStyles();
+  }
+
+  // =====================================================================
+  // TACTILE POINTER-BASED DRAG & DROP FOR MYSTERY CARD & LOCKED BATTLE CARD
+  // =====================================================================
+  function attachDraggableCard(cardEl, originSlotIndex) {
+    const ghost = $("dragGhost");
+    if (!cardEl || !ghost) return;
+
+    cardEl.addEventListener("pointerdown", (e) => {
+      if (!canCurrentUserPlace(currentState)) return;
+      e.preventDefault();
+      dragActive = true;
+      dragPointerId = e.pointerId;
+      dragSourceEl = cardEl;
+      dragOriginSlot = typeof originSlotIndex === "number" ? originSlotIndex : null;
+      hoveredSlotIdx = null;
+      selectedSlot = null;
+      autoScrollDir = 0;
+      dragHasEnteredBoard = dragOriginSlot !== null;
+      dragArmedLeftEdge = dragOriginSlot !== null;
+      dragArmedRightEdge = dragOriginSlot !== null;
+      $("confirmBar").classList.add("hidden");
+      try { cardEl.setPointerCapture(e.pointerId); } catch (_) {}
+
+      const board = $("timelineScroll");
+      if (board) {
+        board.classList.add("dragging-active");
+        board.querySelectorAll(".slot-btn.selected").forEach((el) => el.classList.remove("selected"));
+      }
+
+      const rect = cardEl.getBoundingClientRect();
+      dragOffsetX = e.clientX - rect.left;
+      dragOffsetY = e.clientY - rect.top;
+
+      cardEl.classList.add("is-dragging");
+      ghost.classList.remove("hidden", "over-slot");
+      positionGhost(e.clientX, e.clientY);
+      updateSlotHitTest(e.clientX, e.clientY);
+    });
+
+    cardEl.addEventListener("pointermove", (e) => {
+      if (!dragActive || e.pointerId !== dragPointerId || dragSourceEl !== cardEl) return;
+      e.preventDefault();
+      positionGhost(e.clientX, e.clientY);
+      updateSlotHitTest(e.clientX, e.clientY);
+      updateEdgeAutoScroll(e.clientX, e.clientY);
+    });
+
+    const finishDrag = async (e, cancelled) => {
+      if (!dragActive || e.pointerId !== dragPointerId || dragSourceEl !== cardEl) return;
+      const dropSlot = hoveredSlotIdx;
+      const originSlot = dragOriginSlot;
+
+      dragActive = false;
+      dragPointerId = null;
+      dragSourceEl = null;
+      dragOriginSlot = null;
+      autoScrollDir = 0;
+      dragHasEnteredBoard = false;
+      dragArmedLeftEdge = false;
+      dragArmedRightEdge = false;
+
+      const board = $("timelineScroll");
+      if (board) board.classList.remove("dragging-active");
+
+      cardEl.classList.remove("is-dragging", "drag-over-origin");
+      ghost.classList.add("hidden");
+      ghost.classList.remove("over-slot");
+      clearDragHoverStyles();
+      hoveredSlotIdx = null;
+
+      // Dropping a locked Battle card back onto its own slot keeps the original timestamp untouched
+      const movedToNewSlot = dropSlot !== null && (originSlot === null || dropSlot !== originSlot);
+      if (!cancelled && movedToNewSlot) {
+        selectedSlot = null;
+        $("confirmBar").classList.add("hidden");
+        try {
+          await apiPost("/api/place", { playerId, slotIndex: dropSlot });
+        } catch (err) {
+          showToast(err.message);
+        }
+      } else {
+        sendSlotPreviewIfClassic(null);
+      }
+    };
+
+    cardEl.addEventListener("pointerup", (e) => finishDrag(e, false));
+    cardEl.addEventListener("pointercancel", (e) => finishDrag(e, true));
+  }
+
+  function setupCardDragAndDrop() {
+    attachDraggableCard($("draggableMysteryCard"), null);
+  }
+
+  function positionGhost(clientX, clientY) {
+    const ghost = $("dragGhost");
+    const x = clientX - dragOffsetX;
+    const y = clientY - dragOffsetY;
+    ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }
+
+  /**
+   * Deliberate edge auto-scroll:
+   * Starting a drag from the left mystery-card dock must NEVER jump a long scrolled
+   * timeline back to the start (early years). Edge scrolling only engages once the pointer
+   * has genuinely entered the board interior and deliberately moves toward an inner edge.
+   */
+  function updateEdgeAutoScroll(clientX, clientY) {
+    const scroller = $("timelineScroll");
+    if (!scroller) { autoScrollDir = 0; return; }
+    const rect = scroller.getBoundingClientRect();
+    const insideBoard =
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top - 48 &&
+      clientY <= rect.bottom + 48;
+
+    if (!insideBoard) {
+      autoScrollDir = 0;
+      return;
+    }
+
+    dragHasEnteredBoard = true;
+    const armMargin = Math.min(88, rect.width * 0.28);
+    if (clientX > rect.left + armMargin) dragArmedLeftEdge = true;
+    if (clientX < rect.right - armMargin) dragArmedRightEdge = true;
+
+    const edgeZone = 56;
+    if (dragArmedLeftEdge && clientX < rect.left + edgeZone) {
+      autoScrollDir = -1;
+    } else if (dragHasEnteredBoard && dragArmedRightEdge && clientX > rect.right - edgeZone) {
+      autoScrollDir = 1;
+    } else {
+      autoScrollDir = 0;
+    }
+  }
+
+  function updateSlotHitTest(clientX, clientY) {
+    const board = $("timelineScroll");
+    const ghost = $("dragGhost");
+    if (!board) return;
+    const boardRect = board.getBoundingClientRect();
+
+    // Check if dragged card is over or near the timeline board
+    const insideBoard =
+      clientY >= boardRect.top - 52 &&
+      clientY <= boardRect.bottom + 52 &&
+      clientX >= boardRect.left - 36 &&
+      clientX <= boardRect.right + 36;
+
+    if (!insideBoard) {
+      if (hoveredSlotIdx !== null) {
+        hoveredSlotIdx = null;
+        clearDragHoverStyles();
+        if (ghost) ghost.classList.remove("over-slot");
+        sendSlotPreviewIfClassic(null);
+      }
+      return;
+    }
+
+    // Zero-jitter card-midpoint insertion math:
+    // Because opening slot k pushes card k-1 left and card k right, every pixel
+    // inside the opened gap naturally stays mapped to slot k without flickering!
+    const cardEls = Array.from(board.querySelectorAll(".era-card"));
+    let targetIdx = 0;
+    for (let i = 0; i < cardEls.length; i++) {
+      const r = cardEls[i].getBoundingClientRect();
+      const midX = r.left + r.width / 2;
+      if (clientX > midX) {
+        targetIdx = i + 1;
+      } else {
+        break;
+      }
+    }
+
+    if (dragOriginSlot !== null && targetIdx === dragOriginSlot) {
+      if (hoveredSlotIdx !== targetIdx) {
+        hoveredSlotIdx = targetIdx;
+        clearDragHoverStyles();
+        if (dragSourceEl) dragSourceEl.classList.add("drag-over-origin");
+        if (ghost) ghost.classList.remove("over-slot");
+      }
+      return;
+    }
+
+    const targetSlot = board.querySelector(`.slot-btn[data-slot-index="${targetIdx}"]`);
+    if (targetSlot && targetIdx !== hoveredSlotIdx) {
+      hoveredSlotIdx = targetIdx;
+      clearDragHoverStyles();
+      targetSlot.classList.add("drag-over");
+      if (ghost) ghost.classList.add("over-slot");
+      sendSlotPreviewIfClassic(targetIdx);
+    }
+  }
+
+  function clearDragHoverStyles() {
+    const board = $("timelineScroll");
+    if (!board) return;
+    board.querySelectorAll(".slot-btn.drag-over").forEach((el) => el.classList.remove("drag-over"));
+    board.querySelectorAll(".battle-locked-card.drag-over-origin").forEach((el) => el.classList.remove("drag-over-origin"));
+  }
+
+  // Pluggable Transport Layer:
+  // - Android LAN runtime uses local HTTP + SSE (/api/*)
+  // - Static GitHub Pages runtime injects WebRTC DataChannel or local Host Loopback via window.TuneLineClient.setTransport()
+  let activeTransport = null;
+  let transportUnsubscribe = null;
+
+  const lanHttpTransport = {
+    async post(path, body) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {})
+      });
+      const data = await res.json().catch(() => ({ ok: false }));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || "Aktion fehlgeschlagen");
+      }
+      return data;
+    },
+    subscribe(pid, onState, onStatus) {
+      if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+      }
+      const query = pid ? `?playerId=${encodeURIComponent(pid)}` : "";
+      eventSource = new EventSource(`/api/events${query}`);
+      eventSource.onopen = () => onStatus("online");
+      eventSource.onmessage = (ev) => {
+        try { onState(JSON.parse(ev.data)); } catch (_) {}
+      };
+      eventSource.onerror = () => onStatus("offline");
+      return () => {
+        if (eventSource) {
+          eventSource.close();
+          eventSource = null;
+        }
+      };
+    },
+    async fetchState(pid) {
+      const query = pid ? `?playerId=${encodeURIComponent(pid)}` : "";
+      const res = await fetch(`/api/state${query}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("Status nicht erreichbar");
+      return res.json();
+    }
+  };
+
+  if (window.TUNELINE_RUNTIME !== "static-webrtc") {
+    activeTransport = lanHttpTransport;
+  }
+
+  async function apiPost(path, body) {
+    if (!activeTransport) {
+      throw new Error("Noch mit keinem Raum verbunden.");
+    }
+    return activeTransport.post(path, body || {});
+  }
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), 2800);
+  }
+
+  function setConnStatus(status) {
+    const dot = $("connDot");
+    if (!dot) return;
+    dot.className = status === "online" ? "conn-dot online" : "conn-dot offline";
+  }
+
+  function connectEvents() {
+    if (transportUnsubscribe) {
+      try { transportUnsubscribe(); } catch (_) {}
+      transportUnsubscribe = null;
+    }
+    if (!activeTransport) {
+      setConnStatus("offline");
+      return;
+    }
+    transportUnsubscribe = activeTransport.subscribe(
+      playerId,
+      (st) => {
+        setConnStatus("online");
+        applyState(st);
+      },
+      (status) => setConnStatus(status)
+    );
+  }
+
+  async function fetchStateFallback() {
+    if (!activeTransport || typeof activeTransport.fetchState !== "function") return;
+    try {
+      const st = await activeTransport.fetchState(playerId);
+      if (st) {
+        setConnStatus("online");
+        applyState(st);
+      }
+    } catch (_) {
+      setConnStatus("offline");
+    }
+  }
+
+  window.TuneLineClient = {
+    setTransport(transport) {
+      activeTransport = transport || null;
+      lastRenderedBoardKey = "";
+      lastActiveTurnKey = "";
+      lastRevealSignature = "";
+      lastStatusBanner = "";
+      forceEditProfile = false;
+      connectEvents();
+      fetchStateFallback();
+    },
+    disconnectTransport() {
+      if (transportUnsubscribe) {
+        try { transportUnsubscribe(); } catch (_) {}
+        transportUnsubscribe = null;
+      }
+      activeTransport = null;
+      currentState = null;
+      selectedSlot = null;
+      lastRenderedBoardKey = "";
+      lastActiveTurnKey = "";
+      lastRevealSignature = "";
+      lastStatusBanner = "";
+      setConnStatus("offline");
+    },
+    getPlayerId() {
+      return playerId;
+    },
+    showToast,
+    isFullscreen: isBrowserFullscreen
+  };
+
+  function applyState(state) {
+    currentState = state;
+
+    if (state.timer && state.timer.enabled && state.phase === "TURN_ACTIVE") {
+      timerTotalMs = state.timer.totalMs || 1;
+      timerAnchorRemainingMs = state.timer.remainingMs || 0;
+      timerAnchorLocalMs = performance.now();
+      timerRunning = !!state.timer.running;
+      $("timerSection").classList.remove("hidden");
+      if (!timerRunning) {
+        renderWaitingTimerUI(timerAnchorRemainingMs, timerTotalMs);
+      }
+    } else {
+      timerRunning = false;
+      $("timerSection").classList.add("hidden");
+    }
+
+    $("headerDeck").textContent = `${state.activeDeckName} · ${state.remainingSongsInDeck} übrig`;
+
+    if (state.statusBanner && state.statusBanner !== lastStatusBanner) {
+      lastStatusBanner = state.statusBanner;
+      showToast(state.statusBanner);
+    } else if (!state.statusBanner) {
+      lastStatusBanner = "";
+    }
+
+    const me = state.players.find((p) => p.id === playerId) || null;
+    if (!me && playerId && !forceEditProfile && state.phase === "LOBBY" && playerName) {
+      apiPost("/api/join", {
+        name: playerName,
+        avatarColor: selectedColor,
+        avatarEmoji: selectedEmoji,
+        playerId
+      }).then((res) => {
+        playerId = res.playerId;
+        localStorage.setItem("tuneline_player_id", playerId);
+        connectEvents();
+      }).catch(() => {});
+    }
+
+    const showJoin = forceEditProfile || !me;
+    const inActivePlay = !showJoin && (state.phase === "TURN_ACTIVE" || state.phase === "TURN_REVEALED");
+
+    $("brandBlock").classList.toggle("hidden", inActivePlay);
+    $("headerTurnChip").classList.toggle("hidden", !inActivePlay);
+    $("audioWavePill").classList.toggle("hidden", !inActivePlay);
+    $("btnScoreboard").classList.toggle("hidden", showJoin || state.phase === "LOBBY");
+
+    $("viewJoin").classList.toggle("hidden", !showJoin);
+    $("viewLobby").classList.toggle("hidden", showJoin || state.phase !== "LOBBY");
+    $("viewGame").classList.toggle("hidden", !inActivePlay);
+    $("viewGameOver").classList.toggle("hidden", showJoin || state.phase !== "GAME_OVER");
+
+    if (showJoin) {
+      $("revealOverlay").classList.add("hidden");
+      return;
+    }
+
+    const rankIdx = (state.leaderboardOrder || []).indexOf(me.id);
+    $("miniRankText").textContent = rankIdx >= 0 ? `#${rankIdx + 1} · ${me.cardCount} K.` : "Rangliste";
+
+    if (state.phase !== "TURN_ACTIVE") {
+      cancelActiveDrag();
+    }
+
+    if (state.phase === "LOBBY") {
+      clearRevealAnimTimers();
+      lastRevealSignature = "";
+      lastActiveTurnKey = "";
+      lastRenderedBoardKey = "";
+      renderLobby(state, me);
+      $("revealOverlay").classList.add("hidden");
+    } else if (state.phase === "TURN_ACTIVE" || state.phase === "TURN_REVEALED") {
+      renderGame(state, me);
+      if (state.phase === "TURN_REVEALED" && (state.reveal || state.battleReveal)) {
+        renderRevealOverlay(state, me);
+      } else {
+        clearRevealAnimTimers();
+        lastRevealSignature = "";
+        $("revealOverlay").classList.add("hidden");
+      }
+    } else if (state.phase === "GAME_OVER") {
+      clearRevealAnimTimers();
+      lastRevealSignature = "";
+      $("revealOverlay").classList.add("hidden");
+      renderGameOver(state, me);
+    }
+
+    if (!$("scoreboardModal").classList.contains("hidden")) {
+      renderLeaderboardInto($("liveLeaderboardList"), state);
+    }
+  }
+
+  function formatSecondsDe(ms) {
+    if (typeof ms !== "number" || !isFinite(ms)) return "⏱ Zeit um";
+    return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+  }
+
+  function renderWaitingTimerUI(remainingMs, totalMs) {
+    const pct = Math.max(0, Math.min(100, (remainingMs / Math.max(1, totalMs)) * 100));
+    const fill = $("timerFill");
+    const secEl = $("timerSeconds");
+    $("timerLabel").textContent = "⏳ Warte auf Song…";
+    fill.style.width = `${pct}%`;
+    fill.classList.remove("danger", "warn");
+    fill.classList.add("waiting");
+    secEl.textContent = `${Math.ceil(remainingMs / 1000)} s`;
+    secEl.classList.remove("danger", "warn");
+    secEl.classList.add("waiting");
+  }
+
+  function syncModeSwitchers(state) {
+    const mode = state.gameMode || "CLASSIC";
+    const canSwitch = !!state.canSwitchMode;
+    document.querySelectorAll("[data-mode-switch]").forEach((btn) => {
+      const targetMode = btn.getAttribute("data-mode-switch");
+      btn.classList.toggle("active", targetMode === mode);
+      btn.disabled = !canSwitch;
+    });
+  }
+
+  async function switchGameMode(mode) {
+    if (!currentState || !currentState.canSwitchMode) return;
+    if (currentState.gameMode === mode) return;
+    try {
+      await apiPost("/api/mode", { mode, playerId });
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  function renderLobby(state, me) {
+    const isBattle = state.gameMode === "BATTLE";
+    syncModeSwitchers(state);
+    $("lobbyDeckTitle").textContent = state.activeDeckName;
+    const modeBadge = $("lobbyModeBadge");
+    if (modeBadge) {
+      modeBadge.textContent = isBattle ? "⚔️ BATTLE-MODUS" : "🎲 KLASSISCH";
+    }
+    const timerTxt = state.settings.turnDurationSec > 0
+      ? `Zugzeit: ${state.settings.turnDurationSec} s`
+      : "Zugzeit: Ohne Limit";
+    $("lobbyRulesSummary").textContent = `Ziel: ${state.settings.targetCards} Karten · ${timerTxt} · ${state.totalSongsInDeck} Songs`;
+    $("lobbyCount").textContent = String(state.players.length);
+
+    const rulesList = $("lobbyRulesList");
+    if (rulesList) {
+      if (isBattle) {
+        rulesList.innerHTML = `
+          <li><strong>Gleiche Startkarte:</strong> Alle starten mit genau derselben Musikkarte.</li>
+          <li><strong>Alle gleichzeitig:</strong> Jeder sortiert denselben Song parallel in seine eigene Reihe ein.</li>
+          <li><strong>Gemeinsames Aufdecken:</strong> Erst wenn alle eingeloggt haben, wird aufgedeckt!</li>
+          <li><strong>Speed-Extrapunkte:</strong> Wer richtig liegt und am schnellsten einloggt, holt gestaffelte Bonus-Sterne!</li>
+        `;
+      } else {
+        rulesList.innerHTML = `
+          <li><strong>Startkarte:</strong> Jeder beginnt mit 1 offenen Musikkarte auf dem Tisch vor sich.</li>
+          <li><strong>Drag &amp; Drop:</strong> Bist du dran, ziehe die verdeckte Karte an die richtige Lücke deiner Kartenreihe.</li>
+          <li><strong>Umdrehen:</strong> Die Karte dreht sich für alle sichtbar um – richtig? Du behältst sie!</li>
+          <li><strong>Extrapunkte:</strong> Titel &amp; Interpret erraten bringt wertvolle Bonus-Sterne!</li>
+        `;
+      }
+    }
+
+    const list = $("lobbyPlayersList");
+    list.innerHTML = "";
+    state.players.forEach((p) => {
+      const chip = document.createElement("div");
+      chip.className = "lobby-player-chip" + (p.id === me.id ? " is-me" : "");
+      chip.innerHTML = `
+        <span class="avatar-chip" style="background:${p.avatarColor}">${p.avatarEmoji}</span>
+        <span>${escapeHtml(p.name)}${p.id === me.id ? " (Du)" : ""}</span>
+      `;
+      list.appendChild(chip);
+    });
+  }
+
+  function renderGame(state, me) {
+    const isBattle = state.gameMode === "BATTLE";
+    const battle = state.battle || {
+      submittedCount: 0,
+      totalPlayers: state.players.length,
+      mySubmitted: false,
+      mySubmittedSlot: null,
+      myElapsedMs: null
+    };
+    const isActiveMe = isBattle ? true : state.activePlayerId === me.id;
+    const isMyTurn = isBattle
+      ? (state.phase === "TURN_ACTIVE" && !battle.mySubmitted)
+      : (isActiveMe && state.phase === "TURN_ACTIVE");
+    const lockedBattleSlot = (isBattle && state.phase === "TURN_ACTIVE" && battle.mySubmitted && typeof battle.mySubmittedSlot === "number")
+      ? battle.mySubmittedSlot
+      : null;
+    const canPlaceSlots = isBattle
+      ? (state.phase === "TURN_ACTIVE")
+      : (isActiveMe && state.phase === "TURN_ACTIVE");
+    const activePlayer = state.players.find((p) => p.id === state.activePlayerId) || me;
+
+    // Reset local selection automatically whenever a new turn or battle round starts
+    const activeTurnKey = isBattle
+      ? `BATTLE_${state.roundNumber}`
+      : `CLASSIC_${state.roundNumber}_${state.activePlayerId}`;
+    if (activeTurnKey !== lastActiveTurnKey) {
+      lastActiveTurnKey = activeTurnKey;
+      selectedSlot = null;
+      lastSpecHoveredSlot = null;
+      spectatorMode = "active";
+    }
+
+    // Clear stale tap selection if it now points to the locked card's own slot
+    if (lockedBattleSlot !== null && selectedSlot === lockedBattleSlot) {
+      selectedSlot = null;
+    }
+
+    // Compact Single-Row Topbar Turn Chip
+    const chip = $("headerTurnChip");
+    chip.classList.toggle("my-turn", isMyTurn);
+    const av = $("turnAvatar");
+    const battlePill = $("battleProgressPill");
+    if (isBattle) {
+      av.style.background = "linear-gradient(135deg, #FF4D6D, #8B5CF6)";
+      av.textContent = "⚔️";
+      $("turnChipText").textContent = battle.mySubmitted ? "Eingeloggt" : "Battle";
+      $("turnRoundPill").textContent = `R${state.roundNumber}`;
+      battlePill.classList.toggle("hidden", state.phase !== "TURN_ACTIVE");
+      battlePill.textContent = `${battle.submittedCount}/${battle.totalPlayers} bereit`;
+      $("finalRoundBadge").classList.add("hidden");
+    } else {
+      av.style.background = activePlayer.avatarColor;
+      av.textContent = activePlayer.avatarEmoji;
+      $("turnChipText").textContent = isActiveMe ? "Du bist dran" : activePlayer.name;
+      $("turnRoundPill").textContent = `R${state.roundNumber}`;
+      battlePill.classList.add("hidden");
+      $("finalRoundBadge").classList.toggle("hidden", !state.isFinalRound);
+    }
+
+    // Compact Audio Replay Pill in Topbar
+    const audioPill = $("audioWavePill");
+    const audioStatus = state.audio ? state.audio.status : "IDLE";
+    audioPill.classList.toggle("playing", audioStatus === "PLAYING");
+    audioPill.classList.toggle("loading", audioStatus === "LOADING");
+    audioPill.classList.toggle("error", audioStatus === "ERROR");
+    $("audioStatusLabel").textContent =
+      audioStatus === "PLAYING" ? "♪"
+      : audioStatus === "LOADING" ? "⏳"
+      : audioStatus === "FINISHED" ? "↻"
+      : audioStatus === "ERROR" ? "⚠"
+      : "▶";
+
+    // Draggable Mystery Card Dock (hidden once Battle card is locked in timeline!)
+    $("mysteryDeckZone").classList.toggle("hidden", !isMyTurn);
+    $("placementModeBadge").classList.toggle("hidden", !isMyTurn);
+
+    // Battle Locked Waiting Banner (shown after player submits in Battle mode until reveal)
+    const showBattleLocked = isBattle && state.phase === "TURN_ACTIVE" && !!battle.mySubmitted;
+    $("battleLockedBanner").classList.toggle("hidden", !showBattleLocked);
+    if (showBattleLocked) {
+      const timeStr = typeof battle.myElapsedMs === "number" ? ` (${formatSecondsDe(battle.myElapsedMs)})` : "";
+      $("battleLockedText").textContent = `Eingeloggt${timeStr} · Ziehe die ?-Karte zum Verschieben · Warte auf Mitspieler…`;
+      $("battleLockedCounter").textContent = `${battle.submittedCount} / ${battle.totalPlayers}`;
+    }
+
+    // Spectator Switcher (Classic mode only, when another player is taking their turn)
+    const showSpectatorSwitch = !isBattle && !isActiveMe;
+    $("spectatorSwitch").classList.toggle("hidden", !showSpectatorSwitch);
+    if (showSpectatorSwitch) {
+      const btnActive = $("btnViewActive");
+      const btnMine = $("btnViewMine");
+      btnActive.textContent = `Live: ${activePlayer.name} (${activePlayer.cardCount})`;
+      btnMine.textContent = `Deine (${me.cardCount})`;
+      btnActive.classList.toggle("active", spectatorMode === "active");
+      btnMine.classList.toggle("active", spectatorMode === "mine");
+      btnActive.setAttribute("aria-selected", spectatorMode === "active" ? "true" : "false");
+      btnMine.setAttribute("aria-selected", spectatorMode === "mine" ? "true" : "false");
+    }
+
+    const isSpectatingActive = !isBattle && !isActiveMe && spectatorMode === "active";
+    const viewedPlayer = isSpectatingActive ? activePlayer : me;
+    const showLiveSpecSlots = isSpectatingActive && state.phase === "TURN_ACTIVE";
+
+    $("boardTitle").textContent = isSpectatingActive
+      ? `Live: ${activePlayer.name}s Karten`
+      : "Deine Karten vor dir";
+    $("myStatsLine").textContent = `${viewedPlayer.cardCount} / ${state.settings.targetCards} Karten · ⭐ ${viewedPlayer.bonusPoints} Extra`;
+
+    // Rebuild timeline ONLY when cards, mode, locked Battle position/time, or viewed player actually change!
+    const cardsSig = (viewedPlayer.timeline || []).map((c) => c.id).join(",");
+    const lockedSig = lockedBattleSlot !== null ? `${lockedBattleSlot}@${battle.myElapsedMs}` : "none";
+    const boardKey = `${viewedPlayer.id}|${canPlaceSlots ? 1 : 0}|${showLiveSpecSlots ? 1 : 0}|${lockedSig}|${cardsSig}`;
+    if (!dragActive && (boardKey !== lastRenderedBoardKey || $("timelineScroll").children.length === 0)) {
+      lastRenderedBoardKey = boardKey;
+      renderPersonalTimeline(
+        viewedPlayer.timeline || [],
+        canPlaceSlots,
+        showLiveSpecSlots,
+        viewedPlayer.id,
+        activePlayer.name,
+        lockedBattleSlot,
+        battle.myElapsedMs
+      );
+      lastViewedPlayerId = viewedPlayer.id;
+    }
+
+    // Update live spectator sliding hover slot in-place (zero DOM rebuild, smooth card glide!)
+    if (showLiveSpecSlots) {
+      applySpectatorPreviewSlot(state.pendingSlotIndex);
+    } else {
+      lastSpecHoveredSlot = null;
+    }
+
+    const showConfirm = canPlaceSlots && selectedSlot !== null && selectedSlot !== lockedBattleSlot;
+    $("confirmBar").classList.toggle("hidden", !showConfirm);
+    if (showConfirm) {
+      $("confirmSlotLabel").textContent = describeSlot(me.timeline || [], selectedSlot);
+      $("btnLockPlacement").textContent = isBattle
+        ? (battle.mySubmitted ? "Hierhin verschieben (Zeit neu)" : "Hier einloggen")
+        : "Karte hier umdrehen";
+    }
+  }
+
+  function renderPersonalTimeline(
+    cards,
+    canPlace,
+    liveSpectatorMode,
+    viewedPlayerId,
+    activePlayerName,
+    lockedBattleSlot = null,
+    lockedBattleElapsedMs = null
+  ) {
+    const container = $("timelineScroll");
+    const keepScroll = viewedPlayerId === lastViewedPlayerId;
+    const savedScrollLeft = keepScroll ? container.scrollLeft : 0;
+
+    container.innerHTML = "";
+    container.classList.toggle("view-only", !canPlace && !liveSpectatorMode);
+
+    const addInteractiveSlot = (slotIdx) => {
+      if (!canPlace) return;
+
+      // In Battle Mode after locking in, show the face-down locked card right inside the chosen slot!
+      if (lockedBattleSlot !== null && slotIdx === lockedBattleSlot) {
+        const lockedCard = document.createElement("div");
+        lockedCard.className = "battle-locked-card playing-card card-back-face draggable-card";
+        lockedCard.dataset.slotIndex = String(slotIdx);
+        lockedCard.setAttribute("role", "button");
+        lockedCard.setAttribute("tabindex", "0");
+        lockedCard.setAttribute("aria-label", `Eingeloggte verdeckte Karte bei ${describeSlot(cards, slotIdx)} – zum Verschieben ziehen`);
+        lockedCard.innerHTML = `
+          <div class="card-back-inner battle-locked-inner">
+            <div class="battle-locked-time-pill">🔒 ${escapeHtml(formatSecondsDe(lockedBattleElapsedMs))}</div>
+            <div class="card-back-medallion battle-locked-medallion">
+              <div class="medallion-ring"></div>
+              <span class="medallion-q">?</span>
+            </div>
+            <div class="battle-locked-move-hint">↔ Verschieben</div>
+          </div>
+        `;
+        attachDraggableCard(lockedCard, slotIdx);
+        container.appendChild(lockedCard);
+        return;
+      }
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.slotIndex = String(slotIdx);
+      const isEdge = slotIdx === 0 || slotIdx === cards.length;
+      const isSelected = selectedSlot === slotIdx;
+      btn.className = "slot-btn" + (isEdge ? " slot-edge" : "") + (isSelected ? " selected" : "");
+      btn.setAttribute("aria-label", describeSlot(cards, slotIdx));
+      btn.innerHTML = `
+        <div class="slot-inner">
+          <span class="slot-hint-icon">↓</span>
+          <span class="slot-caption">${escapeHtml(describeSlot(cards, slotIdx))}</span>
+        </div>
+      `;
+      btn.onclick = () => {
+        selectedSlot = slotIdx;
+        // Toggle class in-place so neighboring cards slide smoothly apart on tap too!
+        container.querySelectorAll(".slot-btn").forEach((s) => {
+          s.classList.toggle("selected", Number(s.dataset.slotIndex) === slotIdx);
+        });
+        $("confirmBar").classList.remove("hidden");
+        $("confirmSlotLabel").textContent = describeSlot(cards, slotIdx);
+        const isBattleNow = currentState && currentState.gameMode === "BATTLE";
+        const isReposition = isBattleNow && currentState.battle && currentState.battle.mySubmitted;
+        $("btnLockPlacement").textContent = isBattleNow
+          ? (isReposition ? "Hierhin verschieben (Zeit neu)" : "Hier einloggen")
+          : "Karte hier umdrehen";
+        sendSlotPreviewIfClassic(slotIdx);
+      };
+      container.appendChild(btn);
+    };
+
+    const addSpectatorSlot = (slotIdx) => {
+      if (!liveSpectatorMode) return;
+      const slot = document.createElement("div");
+      slot.className = "spec-slot";
+      slot.dataset.slotIndex = String(slotIdx);
+      slot.setAttribute("aria-hidden", "true");
+      slot.innerHTML = `
+        <div class="spec-mini-card">
+          <div class="spec-mini-medallion">?</div>
+          <div class="spec-mini-label">${escapeHtml(activePlayerName || "Spieler")} hält hier</div>
+        </div>
+      `;
+      container.appendChild(slot);
+    };
+
+    addInteractiveSlot(0);
+    addSpectatorSlot(0);
+
+    cards.forEach((card, idx) => {
+      const el = document.createElement("article");
+      el.className = "era-card" + (card.id === lastWonSongId ? " newly-won" : "");
+      el.style.background = `linear-gradient(155deg, ${card.eraHex}, ${shadeHex(card.eraHex, -22)})`;
+      el.innerHTML = `
+        <div class="era-card-top">
+          <span class="era-pill">${escapeHtml(card.eraLabel)}</span>
+          <span class="era-pill">#${idx + 1}</span>
+        </div>
+        <div class="era-card-year">${card.year}</div>
+        <div class="era-card-info">
+          <div class="era-card-title">${escapeHtml(card.title)}</div>
+          <div class="era-card-artist">♪ ${escapeHtml(card.artist)}</div>
+        </div>
+      `;
+      container.appendChild(el);
+      addInteractiveSlot(idx + 1);
+      addSpectatorSlot(idx + 1);
+    });
+
+    // Preserve horizontal scroll position so long timelines NEVER snap back to early years!
+    if (keepScroll) {
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      container.scrollLeft = Math.min(savedScrollLeft, maxScroll);
+    } else {
+      container.scrollLeft = 0;
+    }
+  }
+
+  function applySpectatorPreviewSlot(slotIndex) {
+    const container = $("timelineScroll");
+    if (!container) return;
+    const normalized = (typeof slotIndex === "number" && slotIndex >= 0) ? slotIndex : null;
+    const slots = container.querySelectorAll(".spec-slot");
+    let activeSlotEl = null;
+    slots.forEach((el) => {
+      const match = normalized !== null && Number(el.dataset.slotIndex) === normalized;
+      el.classList.toggle("spec-hover", match);
+      if (match) activeSlotEl = el;
+    });
+
+    if (normalized !== lastSpecHoveredSlot) {
+      lastSpecHoveredSlot = normalized;
+      if (activeSlotEl && typeof activeSlotEl.scrollIntoView === "function") {
+        activeSlotEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+    }
+  }
+
+  function describeSlot(cards, slotIdx) {
+    if (!cards.length) return "Hier ablegen";
+    if (slotIdx === 0) return `Vor ${cards[0].year}`;
+    if (slotIdx >= cards.length) return `Nach ${cards[cards.length - 1].year}`;
+    return `${cards[slotIdx - 1].year} – ${cards[slotIdx].year}`;
+  }
+
+  function clearRevealAnimTimers() {
+    revealAnimTimers.forEach((id) => clearTimeout(id));
+    revealAnimTimers = [];
+  }
+
+  function scheduleRevealAnim(fn, delayMs) {
+    const id = setTimeout(fn, delayMs);
+    revealAnimTimers.push(id);
+    return id;
+  }
+
+  function spawnSuccessSparkles() {
+    const fx = $("cardFxLayer");
+    if (!fx) return;
+    fx.innerHTML = "";
+
+    const glyphs = ["✦", "★", "✨", "✧", "★", "✦"];
+    const palette = ["#FDE047", "#FBBF24", "#34D399", "#FFFFFF", "#FF6B81", "#60A5FA"];
+
+    // 16 bursting sparkles & stars radiating from the card
+    for (let i = 0; i < 16; i++) {
+      const angle = (Math.PI * 2 * i) / 16 + (Math.random() * 0.28 - 0.14);
+      const dist = 82 + Math.random() * 54;
+      const tx = Math.round(Math.cos(angle) * dist);
+      const ty = Math.round(Math.sin(angle) * dist);
+      const rot = Math.round(Math.random() * 260 - 130);
+
+      const sp = document.createElement("span");
+      sp.className = "fx-sparkle";
+      sp.textContent = glyphs[i % glyphs.length];
+      sp.style.setProperty("--tx", `${tx}px`);
+      sp.style.setProperty("--ty", `${ty}px`);
+      sp.style.setProperty("--rot", `${rot}deg`);
+      sp.style.setProperty("--sz", `${14 + Math.round(Math.random() * 11)}px`);
+      sp.style.setProperty("--col", palette[i % palette.length]);
+      sp.style.setProperty("--delay", `${(Math.random() * 0.18).toFixed(2)}s`);
+      sp.style.setProperty("--dur", `${(0.95 + Math.random() * 0.45).toFixed(2)}s`);
+      fx.appendChild(sp);
+    }
+
+    // 6 persistent twinkling stars hovering around the won card
+    const twinkleSpots = [
+      { x: "8%", y: "14%", sz: 18, d: 0.0, col: "#FDE047" },
+      { x: "90%", y: "12%", sz: 15, d: 0.45, col: "#34D399" },
+      { x: "4%", y: "74%", sz: 14, d: 0.9, col: "#FFFFFF" },
+      { x: "94%", y: "66%", sz: 19, d: 0.25, col: "#FBBF24" },
+      { x: "52%", y: "3%", sz: 16, d: 0.7, col: "#FDE047" },
+      { x: "48%", y: "95%", sz: 14, d: 1.15, col: "#34D399" }
+    ];
+    twinkleSpots.forEach((spot) => {
+      const st = document.createElement("span");
+      st.className = "fx-twinkle";
+      st.textContent = "✦";
+      st.style.setProperty("--x", spot.x);
+      st.style.setProperty("--y", spot.y);
+      st.style.setProperty("--sz", `${spot.sz}px`);
+      st.style.setProperty("--col", spot.col);
+      st.style.setProperty("--delay", `${spot.d}s`);
+      fx.appendChild(st);
+    });
+  }
+
+  function triggerCardShatter(rev) {
+    const flipScene = $("flipCardScene");
+    const shatterBox = $("shatterContainer");
+    const ghostCard = $("discardedGhostCard");
+    const fx = $("cardFxLayer");
+    if (!flipScene || !shatterBox || !ghostCard) return;
+
+    const bg = `linear-gradient(150deg, ${rev.song.eraHex}, ${shadeHex(rev.song.eraHex, -24)})`;
+    const innerMarkup = `
+      <div class="era-front-top">
+        <span class="era-pill">${escapeHtml(rev.song.eraLabel)}</span>
+        <span class="era-pill">✕</span>
+      </div>
+      <div class="reveal-year">${rev.song.year}</div>
+      <div class="era-front-bottom">
+        <div class="reveal-song-title">${escapeHtml(rev.song.title)}</div>
+        <div class="reveal-song-artist">♪ ${escapeHtml(rev.song.artist)}</div>
+      </div>
+    `;
+
+    shatterBox.innerHTML = `
+      <div class="shatter-half shatter-half-top" style="background:${bg}">${innerMarkup}</div>
+      <div class="shatter-half shatter-half-bottom" style="background:${bg}">${innerMarkup}</div>
+    `;
+
+    // Hide intact card, animate two jagged halves splitting & falling away
+    flipScene.classList.add("hidden");
+    shatterBox.classList.remove("hidden");
+
+    // Burst small cardboard fragments from the fracture line
+    if (fx) {
+      fx.innerHTML = "";
+      for (let i = 0; i < 12; i++) {
+        const angle = (Math.PI * 2 * i) / 12 + (Math.random() * 0.4 - 0.2);
+        const dist = 54 + Math.random() * 58;
+        const tx = Math.round(Math.cos(angle) * dist);
+        const ty = Math.round(Math.sin(angle) * dist + 28);
+        const shard = document.createElement("span");
+        shard.className = "fx-shard";
+        shard.style.setProperty("--tx", `${tx}px`);
+        shard.style.setProperty("--ty", `${ty}px`);
+        shard.style.setProperty("--rot", `${Math.round(Math.random() * 420 - 210)}deg`);
+        shard.style.setProperty("--w", `${8 + Math.round(Math.random() * 8)}px`);
+        shard.style.setProperty("--h", `${8 + Math.round(Math.random() * 8)}px`);
+        shard.style.setProperty("--col", i % 3 === 0 ? "#FFE4E6" : rev.song.eraHex);
+        shard.style.setProperty("--delay", `${(Math.random() * 0.08).toFixed(2)}s`);
+        fx.appendChild(shard);
+      }
+    }
+
+    // Reveal the clean discarded slot placeholder underneath as pieces fall away
+    scheduleRevealAnim(() => {
+      ghostCard.classList.remove("hidden");
+    }, 320);
+
+    scheduleRevealAnim(() => {
+      shatterBox.classList.add("hidden");
+      shatterBox.innerHTML = "";
+    }, 1050);
+  }
+
+  function triggerRevealFlipAnimation(song, isCorrect, isTimedOut, revSig, markWonForMe) {
+    const flipScene = $("flipCardScene");
+    const flipInner = $("flipCardInner");
+    const frontFace = $("revealEraCard");
+    const stamp = $("cardOutcomeStamp");
+    const shatterBox = $("shatterContainer");
+    const ghostCard = $("discardedGhostCard");
+    const fx = $("cardFxLayer");
+
+    if (revSig === lastRevealSignature) return;
+    lastRevealSignature = revSig;
+    clearRevealAnimTimers();
+
+    if (markWonForMe) {
+      lastWonSongId = isCorrect ? song.id : "";
+    }
+
+    // Reset card stage cleanly before flip
+    flipScene.classList.remove("hidden");
+    shatterBox.classList.add("hidden");
+    shatterBox.innerHTML = "";
+    ghostCard.classList.add("hidden");
+    fx.innerHTML = "";
+    stamp.classList.add("hidden");
+    stamp.className = "card-outcome-stamp hidden";
+    frontFace.classList.remove("card-state-ok", "card-state-fail", "card-state-cracked");
+    flipInner.classList.remove("flipped", "pop-success", "shake-fail");
+    void flipInner.offsetWidth;
+
+    // Step 1: Flip face-down card to reveal Era Front (Year, Title, Artist)
+    scheduleRevealAnim(() => {
+      flipInner.classList.add("flipped");
+    }, 130);
+
+    // Step 2: Play outcome animation directly ON the card
+    scheduleRevealAnim(() => {
+      if (isCorrect) {
+        frontFace.classList.add("card-state-ok");
+        flipInner.classList.add("pop-success");
+        stamp.textContent = "✓ RICHTIG!";
+        stamp.className = "card-outcome-stamp ok";
+        spawnSuccessSparkles();
+      } else {
+        frontFace.classList.add("card-state-fail");
+        flipInner.classList.add("shake-fail");
+        stamp.textContent = isTimedOut ? "⏱ ZEIT UM" : "✕ DANEBEN";
+        stamp.className = "card-outcome-stamp fail";
+      }
+    }, 920);
+
+    // Step 3 (Wrong placement only): After reading Title & Year, crack & shatter card away
+    if (!isCorrect) {
+      scheduleRevealAnim(() => {
+        frontFace.classList.add("card-state-cracked");
+      }, 2400);
+
+      scheduleRevealAnim(() => {
+        triggerCardShatter({ song });
+      }, 3050);
+    }
+  }
+
+  function renderRevealNextUpAndMode(state, me, canAdvance) {
+    syncModeSwitchers(state);
+    const nextUp = state.nextUp || null;
+    const banner = $("revealNextUpBanner");
+    if (banner) {
+      if (!nextUp) {
+        banner.className = "next-up-banner hidden";
+        banner.textContent = "";
+      } else if (nextUp.gameEndsNext) {
+        banner.className = "next-up-banner is-victory-next";
+        banner.textContent = "🏆 Danach: Siegerehrung!";
+      } else if (nextUp.nextGameMode === "BATTLE") {
+        banner.className = "next-up-banner is-battle-next";
+        banner.textContent = "⚔️ Nächste Runde: Alle gleichzeitig (Battle)";
+      } else if (nextUp.playerId && nextUp.playerId === me.id) {
+        banner.className = "next-up-banner is-me-next";
+        banner.textContent = "⚡ Du bist als Nächstes dran!";
+      } else if (nextUp.playerName) {
+        banner.className = "next-up-banner";
+        banner.textContent = `Als Nächstes: ${nextUp.avatarEmoji || "🎧"} ${nextUp.playerName}`;
+      } else {
+        banner.className = "next-up-banner hidden";
+      }
+    }
+
+    const modeWrap = $("revealModeSwitchWrap");
+    if (modeWrap) {
+      const showModeSwitch = !!state.canSwitchMode && canAdvance && !(nextUp && nextUp.gameEndsNext);
+      modeWrap.classList.toggle("hidden", !showModeSwitch);
+    }
+
+    const nextBtn = $("btnNextTurn");
+    if (nextUp && nextUp.gameEndsNext) {
+      nextBtn.textContent = "Zur Siegerehrung →";
+    } else if (nextUp && nextUp.nextGameMode === "BATTLE") {
+      nextBtn.textContent = "Nächste Runde (Battle) →";
+    } else {
+      nextBtn.textContent = "Nächster Zug →";
+    }
+    nextBtn.classList.toggle("hidden", !canAdvance);
+    $("waitHostNextNote").textContent = (nextUp && nextUp.nextGameMode === "BATTLE")
+      ? "Warte auf den Host für die nächste Runde…"
+      : "Warte auf den Host für den nächsten Zug…";
+    $("waitHostNextNote").classList.toggle("hidden", canAdvance);
+  }
+
+  function renderRevealOverlay(state, me) {
+    const overlay = $("revealOverlay");
+    // IMPORTANT: Detect Battle Reveal by payload (NOT state.gameMode), so toggling Classic <-> Battle
+    // on the Reveal screen never hides the current round's outcome!
+    const isBattleReveal = !!state.battleReveal;
+
+    if (isBattleReveal) {
+      const br = state.battleReveal;
+      const song = br.song;
+      const outcomes = br.outcomes || [];
+      const myOutcome = outcomes.find((o) => o.playerId === me.id) || null;
+      const myCorrect = myOutcome ? !!myOutcome.correctPlacement : outcomes.some((o) => o.correctPlacement);
+      const myTimedOut = myOutcome ? !!myOutcome.timedOut : false;
+      const correctCount = outcomes.filter((o) => o.correctPlacement).length;
+
+      overlay.classList.remove("hidden");
+
+      const badge = $("revealResultBadge");
+      if (myCorrect) {
+        badge.className = "reveal-badge ok";
+        badge.textContent = myOutcome && myOutcome.bonusPointsEarned > 0
+          ? `RICHTIG! +${myOutcome.bonusPointsEarned} ⭐ SPEED-BONUS`
+          : "RICHTIG EINGEREIHT!";
+        $("revealStatusTitle").textContent = "Du behältst die Karte!";
+      } else if (myTimedOut) {
+        badge.className = "reveal-badge fail";
+        badge.textContent = "ZEIT ABGELAUFEN!";
+        $("revealStatusTitle").textContent = "Nicht rechtzeitig eingeloggt";
+      } else {
+        badge.className = "reveal-badge fail";
+        badge.textContent = "KNAPP DANEBEN!";
+        $("revealStatusTitle").textContent = "Karte leider verfehlt";
+      }
+
+      const frontFace = $("revealEraCard");
+      frontFace.style.background = `linear-gradient(150deg, ${song.eraHex}, ${shadeHex(song.eraHex, -24)})`;
+      $("revealEraTag").textContent = song.eraLabel;
+      $("revealCornerIcon").textContent = myCorrect ? "★" : "✕";
+      $("revealYear").textContent = String(song.year);
+      $("revealTitle").textContent = song.title;
+      $("revealArtist").textContent = `♪ ${song.artist}`;
+      $("revealSongSummary").textContent = `🎵 ${song.title} — ${song.artist} (${song.year})`;
+
+      $("discardedYear").textContent = String(song.year);
+      $("discardedTitle").textContent = song.title;
+      $("discardedArtist").textContent = song.artist;
+
+      triggerRevealFlipAnimation(song, myCorrect, myTimedOut, `BATTLE_${state.roundNumber}_${song.id}`, true);
+
+      $("classicBonusBox").classList.add("hidden");
+      $("battleOutcomesBox").classList.remove("hidden");
+      $("battleCorrectSummary").textContent = `${correctCount}/${outcomes.length} richtig`;
+
+      const listEl = $("battleOutcomesList");
+      listEl.innerHTML = "";
+      outcomes.forEach((o) => {
+        const row = document.createElement("div");
+        row.className = "battle-outcome-row " + (o.correctPlacement ? "ok" : "fail") + (o.playerId === me.id ? " is-me" : "");
+        const bonusHtml = o.bonusPointsEarned > 0
+          ? `<span class="battle-speed-pill">+${o.bonusPointsEarned} ⭐</span>`
+          : "";
+        row.innerHTML = `
+          <div class="battle-outcome-left">
+            <span class="battle-outcome-mark">${o.correctPlacement ? "✓" : "✕"}</span>
+            <span class="battle-outcome-name">${escapeHtml(o.avatarEmoji)} ${escapeHtml(o.playerName)}${o.playerId === me.id ? " (Du)" : ""}</span>
+          </div>
+          <div class="battle-outcome-right">
+            <span class="battle-time-pill">${escapeHtml(formatSecondsDe(o.elapsedMs))}</span>
+            ${bonusHtml}
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      const canAdvance = !!state.settings.allowActivePlayerBonusCheck;
+      renderRevealNextUpAndMode(state, me, canAdvance);
+      return;
+    }
+
+    const rev = state.reveal;
+    if (!rev) return;
+
+    overlay.classList.remove("hidden");
+    $("classicBonusBox").classList.remove("hidden");
+    $("battleOutcomesBox").classList.add("hidden");
+
+    const badge = $("revealResultBadge");
+    if (rev.correctPlacement) {
+      badge.className = "reveal-badge ok";
+      badge.textContent = "RICHTIG EINGEREIHT!";
+      $("revealStatusTitle").textContent = `${rev.playerName} behält die Karte!`;
+    } else if (rev.timedOut) {
+      badge.className = "reveal-badge fail";
+      badge.textContent = "ZEIT ABGELAUFEN!";
+      $("revealStatusTitle").textContent = `${rev.playerName} hat nicht rechtzeitig gelegt`;
+    } else {
+      badge.className = "reveal-badge fail";
+      badge.textContent = "KNAPP DANEBEN!";
+      $("revealStatusTitle").textContent = `${rev.playerName} legt die Karte wieder ab`;
+    }
+
+    const frontFace = $("revealEraCard");
+    frontFace.style.background = `linear-gradient(150deg, ${rev.song.eraHex}, ${shadeHex(rev.song.eraHex, -24)})`;
+
+    $("revealEraTag").textContent = rev.song.eraLabel;
+    $("revealCornerIcon").textContent = rev.correctPlacement ? "★" : "✕";
+    $("revealYear").textContent = String(rev.song.year);
+    $("revealTitle").textContent = rev.song.title;
+    $("revealArtist").textContent = `♪ ${rev.song.artist}`;
+    $("revealSongSummary").textContent = `🎵 ${rev.song.title} — ${rev.song.artist} (${rev.song.year})`;
+
+    $("discardedYear").textContent = String(rev.song.year);
+    $("discardedTitle").textContent = rev.song.title;
+    $("discardedArtist").textContent = rev.song.artist;
+
+    triggerRevealFlipAnimation(
+      rev.song,
+      !!rev.correctPlacement,
+      !!rev.timedOut,
+      `CLASSIC_${rev.song.id}_${rev.playerId}`,
+      rev.playerId === me.id
+    );
+
+    const canControl = !!state.settings.allowActivePlayerBonusCheck && me.id === rev.playerId;
+
+    const btnTitle = $("btnBonusTitle");
+    const btnArtist = $("btnBonusArtist");
+    btnTitle.classList.toggle("active", !!rev.titleBonusAwarded);
+    btnArtist.classList.toggle("active", !!rev.artistBonusAwarded);
+    $("chkTitle").textContent = rev.titleBonusAwarded ? "✓" : "";
+    $("chkArtist").textContent = rev.artistBonusAwarded ? "✓" : "";
+    btnTitle.disabled = !canControl;
+    btnArtist.disabled = !canControl;
+
+    $("revealBonusTotal").textContent = `+${rev.bonusPointsEarned} Punkte`;
+    $("perfectComboNote").classList.toggle("hidden", !(rev.titleBonusAwarded && rev.artistBonusAwarded));
+    $("bonusHintText").textContent = canControl
+      ? "Bestätige hier, ob du Titel und/oder Interpret richtig genannt hast:"
+      : `Host oder ${rev.playerName} bestätigt die Extrapunkte…`;
+
+    renderRevealNextUpAndMode(state, me, canControl);
+  }
+
+  function renderGameOver(state, me) {
+    syncModeSwitchers(state);
+    const winners = state.players.filter((p) => (state.winnerIds || []).includes(p.id));
+    if (winners.length === 1) {
+      $("winnerHeadline").textContent = `${winners[0].avatarEmoji} ${winners[0].name} gewinnt!`;
+    } else if (winners.length > 1) {
+      $("winnerHeadline").textContent = `Gleichstand: ${winners.map((w) => w.name).join(" & ")}!`;
+    } else {
+      $("winnerHeadline").textContent = "Spiel beendet!";
+    }
+    $("winnerSubtitle").textContent = state.wonByTieBreaker
+      ? `⭐ Entscheidung über Extrapunkte! · Ziel waren ${state.settings.targetCards} Karten`
+      : `Endstand · Ziel waren ${state.settings.targetCards} Karten`;
+
+    const directBtn = $("btnPlayAgainDirect");
+    if (directBtn) {
+      directBtn.textContent = state.gameMode === "BATTLE"
+        ? "Direkt neue Runde (⚔️ Battle)"
+        : "Direkt neue Runde (🎲 Klassisch)";
+    }
+
+    renderLeaderboardInto($("finalLeaderboard"), state);
+    renderFinalChronologicalTimeline(me);
+  }
+
+  function renderFinalChronologicalTimeline(me) {
+    const section = $("gameOverTimelineSection");
+    const track = $("finalTimelineScroll");
+    if (!section || !track || !me) return;
+
+    const correctCards = (me.timeline || []).map((c) => ({ ...c, missed: false }));
+    const missedCards = (me.missedCards || []).map((c) => ({ ...c, missed: true }));
+    const combined = correctCards.concat(missedCards).sort((a, b) => {
+      if (a.year !== b.year) return a.year - b.year;
+      if (a.missed !== b.missed) return a.missed ? 1 : -1;
+      return String(a.title || "").localeCompare(String(b.title || ""));
+    });
+
+    if (combined.length === 0) {
+      section.classList.add("hidden");
+      return;
+    }
+
+    section.classList.remove("hidden");
+    $("finalTimelineStats").textContent = `${correctCards.length} richtig · ${missedCards.length} verfehlt`;
+
+    track.innerHTML = "";
+    combined.forEach((card, idx) => {
+      const el = document.createElement("article");
+      el.className = "era-card" + (card.missed ? " missed-card" : "");
+      if (!card.missed) {
+        el.style.background = `linear-gradient(155deg, ${card.eraHex}, ${shadeHex(card.eraHex, -22)})`;
+      }
+      const statusBadge = card.missed
+        ? `<span class="era-pill missed-pill">✕ Verfehlt</span>`
+        : `<span class="era-pill">✓ #${idx + 1}</span>`;
+      el.innerHTML = `
+        <div class="era-card-top">
+          <span class="era-pill">${escapeHtml(card.eraLabel)}</span>
+          ${statusBadge}
+        </div>
+        <div class="era-card-year">${card.year}</div>
+        <div class="era-card-info">
+          <div class="era-card-title">${escapeHtml(card.title)}</div>
+          <div class="era-card-artist">♪ ${escapeHtml(card.artist)}</div>
+        </div>
+      `;
+      track.appendChild(el);
+    });
+  }
+
+  function renderLeaderboardInto(targetEl, state) {
+    targetEl.innerHTML = "";
+    const order = state.leaderboardOrder || state.players.map((p) => p.id);
+    order.forEach((pid, idx) => {
+      const p = state.players.find((x) => x.id === pid);
+      if (!p) return;
+      const row = document.createElement("div");
+      const isWinner = (state.winnerIds || []).includes(p.id);
+      row.className = "leader-row" + (isWinner ? " is-winner" : "");
+      let statusTxt = "Zeitachse aktiv";
+      if (state.phase !== "GAME_OVER") {
+        if (state.gameMode === "BATTLE") {
+          statusTxt = p.battleSubmitted ? "✓ Eingeloggt" : "Sortiert ein…";
+        } else if (p.isActive) {
+          statusTxt = "Gerade am Zug";
+        }
+      } else if (typeof p.missedCount === "number" && p.missedCount > 0) {
+        statusTxt = `${p.missedCount} verfehlt`;
+      }
+      row.innerHTML = `
+        <div class="leader-left">
+          <span class="leader-rank">${idx + 1}.</span>
+          <span class="avatar-chip" style="background:${p.avatarColor}">${p.avatarEmoji}</span>
+          <div>
+            <div class="leader-name">${escapeHtml(p.name)}${p.id === playerId ? " (Du)" : ""}</div>
+            <div class="leader-sub">${statusTxt}</div>
+          </div>
+        </div>
+        <div class="leader-score">
+          <div class="leader-cards-pill">${p.cardCount} Karten</div>
+          <div class="leader-bonus">⭐ ${p.bonusPoints} Extra</div>
+        </div>
+      `;
+      targetEl.appendChild(row);
+    });
+  }
+
+  function animationLoop() {
+    // 1. Smooth 60fps Countdown Timeline Bar (only ticks once host audio is playing!)
+    if (timerRunning && currentState && currentState.phase === "TURN_ACTIVE" && currentState.timer && currentState.timer.enabled) {
+      const elapsed = performance.now() - timerAnchorLocalMs;
+      const rem = Math.max(0, timerAnchorRemainingMs - elapsed);
+      const pct = Math.max(0, Math.min(100, (rem / Math.max(1, timerTotalMs)) * 100));
+      const secs = Math.ceil(rem / 1000);
+
+      const fill = $("timerFill");
+      const secEl = $("timerSeconds");
+      $("timerLabel").textContent = "⏱ Zeit";
+      fill.style.width = `${pct}%`;
+      secEl.textContent = `${secs} s`;
+
+      const isDanger = secs <= 5;
+      const isWarn = secs > 5 && secs <= 10;
+      fill.classList.remove("waiting");
+      secEl.classList.remove("waiting");
+      fill.classList.toggle("danger", isDanger);
+      fill.classList.toggle("warn", isWarn);
+      secEl.classList.toggle("danger", isDanger);
+      secEl.classList.toggle("warn", isWarn);
+    }
+
+    // 2. Smooth deliberate auto-scroll of card row while dragging near inner edges
+    if (dragActive && autoScrollDir !== 0) {
+      const scroller = $("timelineScroll");
+      if (scroller) scroller.scrollLeft += autoScrollDir * 9;
+    }
+
+    requestAnimationFrame(animationLoop);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function shadeHex(hex, percent) {
+    const clean = (hex || "#3A86FF").replace("#", "");
+    const num = parseInt(clean, 16);
+    const r = Math.max(0, Math.min(255, (num >> 16) + percent));
+    const g = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + percent));
+    const b = Math.max(0, Math.min(255, (num & 0x0000FF) + percent));
+    return `rgb(${r}, ${g}, ${b})`;
+  }
+
+  // Event Listeners
+  $("btnFullscreen").onclick = toggleFullscreen;
+  $("btnDismissRotate").onclick = () => {
+    sessionStorage.setItem("tuneline_hide_rotate_hint", "1");
+    $("landscapeHint").classList.add("hidden");
+  };
+  const btnDismissIos = $("btnDismissIosTip");
+  if (btnDismissIos) {
+    btnDismissIos.onclick = () => {
+      sessionStorage.setItem("tuneline_hide_ios_tip", "1");
+      $("iosFullscreenTip").classList.add("hidden");
+    };
+  }
+
+  $("audioWavePill").onclick = async () => {
+    try {
+      await apiPost("/api/audio/replay", {});
+      showToast("Hörprobe wird am Host erneut abgespielt…");
+    } catch (_) {}
+  };
+
+  $("joinForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("playerNameInput").value.trim();
+    if (!name) return;
+    try {
+      const res = await apiPost("/api/join", {
+        name,
+        avatarColor: selectedColor,
+        avatarEmoji: selectedEmoji,
+        playerId
+      });
+      playerId = res.playerId;
+      playerName = res.name;
+      forceEditProfile = false;
+      localStorage.setItem("tuneline_player_id", playerId);
+      localStorage.setItem("tuneline_player_name", playerName);
+      localStorage.setItem("tuneline_avatar_color", selectedColor);
+      localStorage.setItem("tuneline_avatar_emoji", selectedEmoji);
+      connectEvents();
+      if (res.state) applyState(res.state);
+      showToast(`Willkommen, ${playerName}!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("btnSwitchProfile").onclick = () => {
+    forceEditProfile = true;
+    if (currentState) applyState(currentState);
+  };
+
+  $("btnLobbyStart").onclick = async () => {
+    try { await apiPost("/api/start", {}); } catch (err) { showToast(err.message); }
+  };
+
+  $("btnLockPlacement").onclick = async () => {
+    if (selectedSlot === null) return;
+    try {
+      await apiPost("/api/place", { playerId, slotIndex: selectedSlot });
+      selectedSlot = null;
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  $("btnBonusTitle").onclick = async () => {
+    if (!currentState || !currentState.reveal) return;
+    try {
+      await apiPost("/api/bonus", {
+        playerId,
+        titleGuessed: !currentState.reveal.titleBonusAwarded,
+        artistGuessed: !!currentState.reveal.artistBonusAwarded
+      });
+    } catch (err) { showToast(err.message); }
+  };
+
+  $("btnBonusArtist").onclick = async () => {
+    if (!currentState || !currentState.reveal) return;
+    try {
+      await apiPost("/api/bonus", {
+        playerId,
+        titleGuessed: !!currentState.reveal.titleBonusAwarded,
+        artistGuessed: !currentState.reveal.artistBonusAwarded
+      });
+    } catch (err) { showToast(err.message); }
+  };
+
+  $("btnNextTurn").onclick = async () => {
+    try { await apiPost("/api/next", { playerId }); } catch (err) { showToast(err.message); }
+  };
+
+  const btnPlayAgainDirect = $("btnPlayAgainDirect");
+  if (btnPlayAgainDirect) {
+    btnPlayAgainDirect.onclick = async () => {
+      try { await apiPost("/api/play-again", {}); } catch (err) { showToast(err.message); }
+    };
+  }
+
+  $("btnPlayAgain").onclick = async () => {
+    try { await apiPost("/api/restart", {}); } catch (err) { showToast(err.message); }
+  };
+
+  document.querySelectorAll("[data-mode-switch]").forEach((btn) => {
+    btn.onclick = () => {
+      const targetMode = btn.getAttribute("data-mode-switch");
+      if (targetMode) switchGameMode(targetMode);
+    };
+  });
+
+  $("btnViewActive").onclick = () => {
+    if (spectatorMode === "active") return;
+    spectatorMode = "active";
+    lastSpecHoveredSlot = null;
+    if (currentState) applyState(currentState);
+  };
+
+  $("btnViewMine").onclick = () => {
+    if (spectatorMode === "mine") return;
+    spectatorMode = "mine";
+    lastSpecHoveredSlot = null;
+    if (currentState) applyState(currentState);
+  };
+
+  $("btnScoreboard").onclick = () => {
+    if (currentState) renderLeaderboardInto($("liveLeaderboardList"), currentState);
+    $("scoreboardModal").classList.remove("hidden");
+  };
+  $("btnCloseScoreboard").onclick = () => $("scoreboardModal").classList.add("hidden");
+  $("scoreboardModal").onclick = (e) => { if (e.target === $("scoreboardModal")) $("scoreboardModal").classList.add("hidden"); };
+
+  // Init
+  initPickers();
+  setupCardDragAndDrop();
+  updateFullscreenButtonUI();
+  if (activeTransport) {
+    connectEvents();
+    fetchStateFallback();
+  }
+  setInterval(() => {
+    if (activeTransport === lanHttpTransport) fetchStateFallback();
+  }, 4000);
+  requestAnimationFrame(animationLoop);
+})();

@@ -1,0 +1,6 @@
+{
+  "name": "TuneLine",
+  "description": "Lokales Multiplayer Musik-Zeitachsen-Spiel im Hitster-Stil mit integriertem WLAN-Webserver, QR-Code-Beitritt, 4 Themen-Decks à 300 Songs und YouTube-Music-Playlist-Import.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

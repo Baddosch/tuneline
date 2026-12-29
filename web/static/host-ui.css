@@ -1,0 +1,659 @@
+/* ==========================================================================
+   TuneLine Static GitHub Pages WebRTC Shell & Host Controls
+   Uses TuneLine's Pop-Editorial Light tokens so Host & Player feel 100% unified.
+   Loaded ONLY when TUNELINE_RUNTIME === "static-webrtc" (never on Android LAN).
+   ========================================================================== */
+
+.tl-launcher-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: radial-gradient(circle at 12% 10%, rgba(255, 77, 109, 0.14), transparent 44%),
+              radial-gradient(circle at 88% 85%, rgba(58, 134, 255, 0.15), transparent 48%),
+              var(--bg, #F7F8FC);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.tl-launcher-overlay.hidden {
+  display: none;
+}
+
+.tl-launcher-card {
+  width: 100%;
+  max-width: 780px;
+  background: var(--surface, #FFFFFF);
+  border: 1.5px solid var(--outline, #DDE2EE);
+  border-radius: 26px;
+  padding: 24px;
+  box-shadow: 0 22px 54px rgba(20, 23, 38, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tl-launcher-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.tl-launcher-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tl-launcher-disc {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #FF4D6D, #FF758F);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(255, 77, 109, 0.28);
+}
+
+.tl-launcher-title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--ink, #141726);
+  letter-spacing: -0.02em;
+}
+
+.tl-launcher-sub {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  color: var(--ink-soft, #5B627A);
+}
+
+.tl-badge-webrtc {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #1554C0;
+  background: #E3EEFF;
+  border: 1px solid rgba(58, 134, 255, 0.25);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.tl-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 680px) {
+  .tl-launcher-grid {
+    grid-template-columns: 1fr;
+  }
+  .tl-launcher-card {
+    padding: 18px;
+  }
+}
+
+.tl-role-box {
+  background: var(--bg, #F7F8FC);
+  border: 1.5px solid var(--outline, #DDE2EE);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tl-role-box.host-role {
+  border-color: rgba(255, 77, 109, 0.35);
+  background: linear-gradient(180deg, rgba(255, 77, 109, 0.06), rgba(255, 255, 255, 0.9));
+}
+
+.tl-role-box.join-role {
+  border-color: rgba(58, 134, 255, 0.35);
+  background: linear-gradient(180deg, rgba(58, 134, 255, 0.06), rgba(255, 255, 255, 0.9));
+}
+
+.tl-role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.tl-role-box.host-role .tl-role-tag {
+  background: #FFE5EA;
+  color: #B81D3D;
+}
+
+.tl-role-box.join-role .tl-role-tag {
+  background: #E3EEFF;
+  color: #1554C0;
+}
+
+.tl-role-box h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--ink, #141726);
+}
+
+.tl-role-box p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink-soft, #5B627A);
+  flex: 1;
+}
+
+.tl-room-input {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1.5px solid var(--outline, #DDE2EE);
+  background: #FFFFFF;
+  color: var(--ink, #141726);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.tl-room-input:focus {
+  border-color: #3A86FF;
+  box-shadow: 0 0 0 3px rgba(58, 134, 255, 0.16);
+}
+
+.tl-btn {
+  min-height: 48px;
+  border: none;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.94rem;
+  cursor: pointer;
+  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+}
+
+.tl-btn:active {
+  transform: scale(0.98);
+}
+
+.tl-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tl-btn-coral {
+  background: #FF4D6D;
+  color: #FFFFFF;
+}
+
+.tl-btn-blue {
+  background: #3A86FF;
+  color: #FFFFFF;
+}
+
+.tl-btn-soft {
+  background: #EEF1F8;
+  color: #141726;
+}
+
+.tl-btn-outline {
+  background: #FFFFFF;
+  color: #141726;
+  border: 1.5px solid #DDE2EE;
+}
+
+.tl-btn-danger {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.tl-btn-sm {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  border-radius: 11px;
+}
+
+.tl-launcher-status {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: #E3EEFF;
+  color: #1554C0;
+}
+
+.tl-launcher-status.error {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.tl-launcher-status.hidden {
+  display: none;
+}
+
+/* ==========================================================================
+   Compact Host Dock Bar (above 1:1 Player UI when hosting)
+   ========================================================================== */
+.tl-host-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  background: linear-gradient(90deg, #141726, #1F2540);
+  color: #FFFFFF;
+  border-radius: 16px;
+  margin-bottom: 6px;
+  box-shadow: 0 6px 18px rgba(20, 23, 38, 0.16);
+}
+
+.tl-host-dock.hidden {
+  display: none;
+}
+
+.tl-host-dock-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tl-host-badge {
+  background: #FF4D6D;
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.tl-dock-pill {
+  min-height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-dock-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.tl-dock-pill.code-pill {
+  letter-spacing: 0.10em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgba(58, 134, 255, 0.28);
+  border-color: rgba(147, 197, 253, 0.45);
+}
+
+.tl-dock-pill.alert-pill {
+  background: #F59E0B;
+  color: #141726;
+  border-color: transparent;
+  animation: tlPulse 1.4s infinite;
+}
+
+.tl-dock-pill.primary-pill {
+  background: #FF4D6D;
+  border-color: transparent;
+}
+
+@keyframes tlPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+/* Collapse host dock in fullscreen into a discreet floating FAB */
+.tl-host-fab {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 980;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: rgba(20, 23, 38, 0.88);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.82rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(8px);
+}
+
+body.tl-in-fullscreen .tl-host-dock {
+  display: none;
+}
+
+body.tl-in-fullscreen .tl-host-fab.active-host {
+  display: inline-flex;
+}
+
+/* Remote WebRTC Player Room Pill (small, non-intrusive) */
+.tl-player-room-chip {
+  min-height: 36px;
+  border: 1px solid #DDE2EE;
+  background: #EEF1F8;
+  color: #141726;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tl-player-room-chip.hidden {
+  display: none;
+}
+
+/* ==========================================================================
+   Host Drawer Modal (Bühne / Playlists / Regeln) + QR Modal
+   ========================================================================== */
+.tl-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  background: rgba(20, 23, 38, 0.56);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.tl-modal-backdrop.hidden {
+  display: none;
+}
+
+.tl-drawer-sheet {
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  background: #FFFFFF;
+  border-radius: 24px;
+  border: 1.5px solid #DDE2EE;
+  box-shadow: 0 24px 60px rgba(20, 23, 38, 0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tl-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid #EEF1F8;
+  background: #F7F8FC;
+}
+
+.tl-drawer-header h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #141726;
+}
+
+.tl-drawer-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 18px;
+  background: #F7F8FC;
+  border-bottom: 1px solid #EEF1F8;
+}
+
+.tl-tab-btn {
+  flex: 1;
+  min-height: 44px;
+  border: 1.5px solid transparent;
+  background: #FFFFFF;
+  color: #5B627A;
+  font-weight: 700;
+  font-size: 0.86rem;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.tl-tab-btn.active {
+  background: #FF4D6D;
+  color: #FFFFFF;
+}
+
+.tl-drawer-body {
+  padding: 16px 18px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tl-section-card {
+  background: #F7F8FC;
+  border: 1px solid #DDE2EE;
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tl-section-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #141726;
+}
+
+.tl-qr-layout {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.tl-qr-box {
+  background: #FFFFFF;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1.5px solid #DDE2EE;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tl-big-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #141726;
+}
+
+.tl-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tl-chip {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #DDE2EE;
+  background: #FFFFFF;
+  color: #141726;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tl-chip.active {
+  background: #3A86FF;
+  border-color: #3A86FF;
+  color: #FFFFFF;
+}
+
+.tl-deck-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tl-deck-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #FFFFFF;
+  border: 1.5px solid #DDE2EE;
+  border-radius: 15px;
+  cursor: pointer;
+}
+
+.tl-deck-item.selected {
+  border-color: #FF4D6D;
+  background: #FFF5F7;
+}
+
+.tl-deck-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.tl-deck-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.tl-deck-name {
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #141726;
+}
+
+.tl-deck-sub {
+  font-size: 0.78rem;
+  color: #5B627A;
+}
+
+.tl-field {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid #DDE2EE;
+  background: #FFFFFF;
+  color: #141726;
+  font-size: 0.88rem;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.tl-textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.tl-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #DDE2EE;
+  overflow: hidden;
+}
+
+.tl-progress-fill {
+  height: 100%;
+  background: #3A86FF;
+  transition: width 0.2s ease;
+}
+
+.tl-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #DDE2EE;
+}
+
+.tl-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #FFFFFF;
+  border-radius: 12px;
+  border: 1px solid #DDE2EE;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #141726;
+}
+
+.tl-year-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #FFFFFF;
+  border: 1px solid #DDE2EE;
+  border-radius: 10px;
+}
+
+.tl-year-input {
+  width: 82px;
+  min-height: 38px;
+  border-radius: 9px;
+  border: 1.5px solid #DDE2EE;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+}

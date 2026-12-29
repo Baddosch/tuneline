@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F8FC" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>TuneLine – Musik-Zeitachsen-Spiel</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Compact Single-Row Top Header -->
+    <header class="topbar">
+      <div id="brandBlock" class="brand">
+        <span class="brand-disc" aria-hidden="true">◉</span>
+        <div>
+          <div class="brand-name">TuneLine</div>
+          <div id="headerDeck" class="brand-sub">Verbinde mit Host…</div>
+        </div>
+      </div>
+
+      <!-- Compact Active-Turn Chip (replaces bulky turn-banner during active play) -->
+      <div id="headerTurnChip" class="header-turn-chip hidden" aria-live="polite">
+        <span id="turnAvatar" class="avatar-chip-sm">🎧</span>
+        <span id="turnChipText" class="turn-chip-text">Du bist dran</span>
+        <span id="turnRoundPill" class="turn-round-pill">R1</span>
+        <span id="battleProgressPill" class="battle-progress-pill hidden">0/0 bereit</span>
+        <span id="finalRoundBadge" class="final-round-pill hidden">FINALE</span>
+      </div>
+
+      <!-- Synchronized Countdown Timeline Bar -->
+      <section id="timerSection" class="timer-bar-card hidden" aria-live="polite">
+        <div class="timer-header">
+          <span id="timerLabel" class="timer-label">⏱ Zeit</span>
+          <span id="timerSeconds" class="timer-seconds">45 s</span>
+        </div>
+        <div class="timer-track">
+          <div id="timerFill" class="timer-fill" style="width: 100%"></div>
+        </div>
+      </section>
+
+      <div class="topbar-right">
+        <button id="audioWavePill" class="audio-pill-compact hidden" type="button" aria-label="Hörprobe erneut am Host abspielen" title="Tippen zum Wiederholen am Host">
+          <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="audioStatusLabel" class="audio-status-mini">♪</span>
+        </button>
+        <button id="btnScoreboard" class="pill-btn hidden" type="button" aria-label="Rangliste öffnen">
+          🏆 <span id="miniRankText">Rangliste</span>
+        </button>
+        <button id="btnFullscreen" class="pill-btn" type="button" aria-label="Vollbild umschalten" title="Vollbild &amp; Querformat">
+          <span id="fullscreenIcon">⛶</span> <span class="hide-xs" id="fullscreenLabel">Vollbild</span>
+        </button>
+        <span id="connDot" class="conn-dot" title="Verbindungsstatus"></span>
+      </div>
+    </header>
+
+    <!-- Gentle Landscape Suggestion Banner (Portrait only, dismissible) -->
+    <div id="landscapeHint" class="landscape-hint">
+      <span>📱 Tipp: Drehe dein Handy ins <strong>Querformat</strong> oder tippe auf <strong>Vollbild</strong> für den vollen Spieltisch!</span>
+      <button id="btnDismissRotate" class="hint-close" type="button" aria-label="Hinweis schließen">✕</button>
+    </div>
+
+    <!-- iPhone Safari Fullscreen Tip Banner (shown on iOS Safari when toggling Focus Mode) -->
+    <div id="iosFullscreenTip" class="ios-tip-banner hidden">
+      <span>🍎 <strong>iPhone-Vollbild:</strong> Safari blockiert Web-Vollbild. Tippe unten auf <strong>Teilen ⍐ → „Zum Home-Bildschirm“</strong> für echtes Vollbild ohne Leiste!</span>
+      <button id="btnDismissIosTip" class="hint-close" type="button" aria-label="iPhone-Hinweis schließen">✕</button>
+    </div>
+
+    <!-- View 1: Join Screen -->
+    <main id="viewJoin" class="screen">
+      <div class="hero-card join-grid">
+        <div class="join-intro">
+          <div class="era-strip" aria-hidden="true">
+            <span style="background:#E06D53"></span>
+            <span style="background:#00B894"></span>
+            <span style="background:#F59E0B"></span>
+            <span style="background:#F97316"></span>
+            <span style="background:#EC4899"></span>
+            <span style="background:#6366F1"></span>
+            <span style="background:#0EA5E9"></span>
+            <span style="background:#10B981"></span>
+            <span style="background:#8B5CF6"></span>
+          </div>
+          <h1 class="hero-title">Mitspielen &amp; Songs einordnen!</h1>
+          <p class="hero-sub">Ziehe die verdeckte Spielkarte per Drag &amp; Drop an die richtige Stelle deiner Zeitachse und drehe sie um!</p>
+        </div>
+
+        <form id="joinForm" class="join-form">
+          <label class="field-label" for="playerNameInput">Dein Spielername</label>
+          <input id="playerNameInput" class="text-input" type="text" maxlength="24" placeholder="z. B. Lena, Max, DJ Kalle…" required autocomplete="nickname" />
+
+          <label class="field-label">Wähle dein Symbol</label>
+          <div id="emojiPicker" class="picker-row"></div>
+
+          <label class="field-label">Wähle deine Farbe</label>
+          <div id="colorPicker" class="picker-row"></div>
+
+          <button type="submit" class="btn-primary btn-full">Lobby beitreten</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- View 2: Lobby Screen -->
+    <main id="viewLobby" class="screen hidden">
+      <div class="lobby-grid">
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <div class="lobby-badge-row">
+                <span class="badge badge-pop">LOBBY OFFEN</span>
+                <span id="lobbyModeBadge" class="badge badge-mode">🎲 KLASSISCH</span>
+              </div>
+              <h2 class="section-title" id="lobbyDeckTitle">All-Time Kult-Hits</h2>
+              <p class="muted" id="lobbyRulesSummary">Ziel: 10 Karten · Zugzeit: 45 s</p>
+            </div>
+            <div class="player-count-pill">
+              <span id="lobbyCount">0</span> Spieler
+            </div>
+          </div>
+
+          <div id="lobbyModeSwitchWrap" class="mode-switch-bar">
+            <span class="mode-switch-label">Spielmodus</span>
+            <div class="mode-seg" role="group" aria-label="Spielmodus wechseln">
+              <button type="button" class="mode-seg-btn active" data-mode-switch="CLASSIC">🎲 Klassisch</button>
+              <button type="button" class="mode-seg-btn" data-mode-switch="BATTLE">⚔️ Battle</button>
+            </div>
+          </div>
+
+          <div id="lobbyPlayersList" class="lobby-players"></div>
+
+          <div class="lobby-actions">
+            <button id="btnLobbyStart" class="btn-primary btn-full" type="button">Spiel für alle starten</button>
+            <button id="btnSwitchProfile" class="btn-ghost btn-full" type="button">Name / Avatar ändern</button>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3>So funktioniert’s</h3>
+          <ul id="lobbyRulesList" class="rules-list">
+            <li><strong>Startkarte:</strong> Jeder beginnt mit 1 offenen Musikkarte auf dem Tisch vor sich.</li>
+            <li><strong>Drag &amp; Drop:</strong> Bist du dran, ziehe die verdeckte Karte an die richtige Lücke deiner Kartenreihe.</li>
+            <li><strong>Umdrehen:</strong> Die Karte dreht sich für alle sichtbar um – richtig? Du behältst sie!</li>
+            <li><strong>Extrapunkte:</strong> Titel &amp; Interpret erraten bringt wertvolle Bonus-Sterne!</li>
+          </ul>
+        </div>
+      </div>
+    </main>
+
+    <!-- View 3: Active Tabletop Game Screen (Maximum Vertical Space for Cards!) -->
+    <main id="viewGame" class="screen hidden">
+      <!-- Tabletop Workspace: Left = Draw Deck (Face-down draggable card when MY turn) + Right = Card Row -->
+      <section class="tabletop-stage">
+        <!-- Draggable Face-Down Mystery Card (ONLY shown when it is YOUR turn!) -->
+        <aside id="mysteryDeckZone" class="deck-dock hidden">
+          <div class="deck-dock-label">GEZOGENE KARTE</div>
+          <div class="deck-stack-wrapper">
+            <div class="deck-shadow-card" aria-hidden="true"></div>
+            <div id="draggableMysteryCard" class="playing-card card-back-face draggable-card" role="button" tabindex="0" aria-label="Verdeckte Musikkarte ziehen und ablegen">
+              <div class="card-back-inner">
+                <div class="card-corner top-left">♪</div>
+                <div class="card-back-medallion">
+                  <div class="medallion-ring"></div>
+                  <span class="medallion-q">?</span>
+                </div>
+                <div class="card-back-caption">Ziehen &amp; ablegen</div>
+                <div class="card-corner bottom-right">♪</div>
+              </div>
+            </div>
+          </div>
+          <div class="drag-tip">✋ Halten &amp; in deine Karten ziehen</div>
+        </aside>
+
+        <!-- Card Row Board (Active Player Live View OR Personal Cards) -->
+        <div class="personal-board">
+          <div class="board-header">
+            <div class="board-header-left">
+              <h2 id="boardTitle" class="board-title">Deine Karten vor dir</h2>
+              <span id="myStatsLine" class="board-sub">1 / 10 Karten · ⭐ 0 Extra</span>
+            </div>
+            <div id="spectatorSwitch" class="spectator-switch hidden" role="tablist" aria-label="Karten-Ansicht wechseln">
+              <button id="btnViewActive" class="spec-tab active" type="button" role="tab" aria-selected="true">Live</button>
+              <button id="btnViewMine" class="spec-tab" type="button" role="tab" aria-selected="false">Deine</button>
+            </div>
+            <span id="placementModeBadge" class="badge badge-pop hidden">Karte hierhin ziehen</span>
+          </div>
+
+          <!-- Battle Mode Waiting Banner (shown after player locks in their card) -->
+          <div id="battleLockedBanner" class="battle-locked-banner hidden" aria-live="polite">
+            <div class="battle-locked-left">
+              <span class="battle-check-icon">✓</span>
+              <span id="battleLockedText">Eingeloggt! Warte auf Mitspieler…</span>
+            </div>
+            <span id="battleLockedCounter" class="battle-locked-count">1 / 2</span>
+          </div>
+
+          <div id="timelineScroll" class="timeline-track" role="region" aria-label="Kartenreihe"></div>
+        </div>
+      </section>
+
+      <!-- Tap-Fallback Confirm Bar (shown if user tapped a slot instead of dragging) -->
+      <div id="confirmBar" class="confirm-bar hidden">
+        <div class="confirm-info">
+          <span class="confirm-label">Ausgewählte Lücke:</span>
+          <strong id="confirmSlotLabel">Vor 2015</strong>
+        </div>
+        <button id="btnLockPlacement" class="btn-primary" type="button">Karte hier umdrehen</button>
+      </div>
+    </main>
+
+    <!-- Shared 3D Card Flip Reveal Overlay (Rock-solid sizing in Portrait & Landscape!) -->
+    <div id="revealOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="revealStatusTitle">
+      <div class="reveal-sheet">
+        <!-- Left: True Two-Sided 3D Flipping Physical Card + Outcome FX -->
+        <div id="revealCardStage" class="reveal-card-stage">
+          <div id="cardFxLayer" class="card-fx-layer" aria-hidden="true"></div>
+
+          <div id="flipCardScene" class="flip-card-scene">
+            <div id="flipCardInner" class="flip-card-inner">
+              <!-- Face 1: Face-Down Card Back -->
+              <div class="flip-face flip-face-back playing-card card-back-face">
+                <div class="card-back-inner">
+                  <div class="card-corner top-left">♪</div>
+                  <div class="card-back-medallion">
+                    <div class="medallion-ring"></div>
+                    <span class="medallion-q">?</span>
+                  </div>
+                  <div class="card-back-caption">TuneLine</div>
+                  <div class="card-corner bottom-right">♪</div>
+                </div>
+              </div>
+              <!-- Face 2: Colorful Revealed Era Card Front -->
+              <div id="revealEraCard" class="flip-face flip-face-front playing-card era-front-face">
+                <div class="card-glitter-sweep" aria-hidden="true"></div>
+                <svg class="card-crack-svg" viewBox="0 0 180 250" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="crack-main" d="M 16 146 L 56 128 L 84 142 L 122 112 L 168 96" />
+                  <path class="crack-branch" d="M 56 128 L 42 94 M 84 142 L 98 182 M 122 112 L 138 78" />
+                </svg>
+                <div id="cardOutcomeStamp" class="card-outcome-stamp hidden" aria-hidden="true">✓ RICHTIG</div>
+
+                <div class="era-front-top">
+                  <span id="revealEraTag" class="era-pill">80er</span>
+                  <span id="revealCornerIcon" class="era-pill">★</span>
+                </div>
+                <div id="revealYear" class="reveal-year">1984</div>
+                <div class="era-front-bottom">
+                  <div id="revealTitle" class="reveal-song-title">Purple Rain</div>
+                  <div id="revealArtist" class="reveal-song-artist">Prince</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shattering Halves Container (shown when a wrong card breaks apart) -->
+          <div id="shatterContainer" class="shatter-container hidden" aria-hidden="true"></div>
+
+          <!-- Empty Discarded Slot Left Behind After Wrong Card Breaks Away -->
+          <div id="discardedGhostCard" class="discarded-ghost-card hidden">
+            <div class="discarded-icon">✕</div>
+            <div class="discarded-label">KARTE VERWORFEN</div>
+            <div id="discardedYear" class="discarded-year">1984</div>
+            <div id="discardedTitle" class="discarded-title">Purple Rain</div>
+            <div id="discardedArtist" class="discarded-artist">Prince</div>
+          </div>
+        </div>
+
+        <!-- Right: Outcome, Bonus Points & Next Turn -->
+        <div class="reveal-details">
+          <div id="revealResultBadge" class="reveal-badge ok">RICHTIG EINGEREIHT!</div>
+          <h2 id="revealStatusTitle" class="reveal-headline">Max behält die Karte!</h2>
+          <div id="revealSongSummary" class="reveal-song-summary">🎵 Purple Rain — Prince (1984)</div>
+
+          <div id="classicBonusBox" class="bonus-box">
+            <div class="bonus-box-header">
+              <span>⭐ Extrapunkte bestätigen</span>
+              <strong id="revealBonusTotal">+0 Punkte</strong>
+            </div>
+            <p id="bonusHintText" class="bonus-hint">Wurden Titel und/oder Interpret richtig erraten?</p>
+            <div class="bonus-toggle-row">
+              <button id="btnBonusTitle" class="bonus-toggle" type="button">
+                <span class="check-box" id="chkTitle"></span>
+                <span>Titel (+1)</span>
+              </button>
+              <button id="btnBonusArtist" class="bonus-toggle" type="button">
+                <span class="check-box" id="chkArtist"></span>
+                <span>Interpret (+1)</span>
+              </button>
+            </div>
+            <div id="perfectComboNote" class="combo-note hidden">✨ Perfekt-Bonus: Beides richtig = +3 Extrapunkte!</div>
+          </div>
+
+          <!-- Battle Mode Round Outcomes & Speed Bonus Breakdown -->
+          <div id="battleOutcomesBox" class="battle-outcomes-box hidden">
+            <div class="bonus-box-header">
+              <span>⚔️ Runden-Ergebnis &amp; Speed-Bonus</span>
+              <strong id="battleCorrectSummary">0/0 richtig</strong>
+            </div>
+            <div id="battleOutcomesList" class="battle-outcomes-list"></div>
+          </div>
+
+          <div id="revealNextUpBanner" class="next-up-banner hidden" aria-live="polite"></div>
+
+          <div id="revealModeSwitchWrap" class="mode-switch-compact hidden">
+            <span class="mode-switch-label">Nächste Runde als</span>
+            <div class="mode-seg mode-seg-sm" role="group" aria-label="Modus für nächste Runde wechseln">
+              <button type="button" class="mode-seg-btn active" data-mode-switch="CLASSIC">🎲 Klassisch</button>
+              <button type="button" class="mode-seg-btn" data-mode-switch="BATTLE">⚔️ Battle</button>
+            </div>
+          </div>
+
+          <button id="btnNextTurn" class="btn-primary btn-full" type="button">Nächster Zug →</button>
+          <div id="waitHostNextNote" class="muted center-text hidden">Warte auf den Host für den nächsten Zug…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 4: Game Over / Victory Podium + Complete Chronological Timeline Review -->
+    <main id="viewGameOver" class="screen hidden">
+      <div class="victory-card">
+        <div class="trophy-burst" aria-hidden="true">🏆</div>
+        <span class="badge badge-gold">SPIEL BEENDET</span>
+        <h1 id="winnerHeadline" class="victory-title">Herzlichen Glückwunsch!</h1>
+        <p id="winnerSubtitle" class="muted">Endstand nach Karten &amp; Extrapunkten</p>
+
+        <div id="finalLeaderboard" class="leaderboard-list"></div>
+
+        <!-- Complete Chronological Timeline Review (Colored Correct + Gray Missed Cards) -->
+        <section id="gameOverTimelineSection" class="final-timeline-section hidden">
+          <div class="final-timeline-header">
+            <div class="final-timeline-title-wrap">
+              <h2 class="final-timeline-title">Deine komplette Zeitachse</h2>
+              <span id="finalTimelineStats" class="final-timeline-stats">0 richtig · 0 verfehlt</span>
+            </div>
+            <div class="final-timeline-legend">
+              <span class="legend-chip"><i class="legend-dot ok"></i> Richtig</span>
+              <span class="legend-chip"><i class="legend-dot missed"></i> Verfehlt</span>
+            </div>
+          </div>
+          <div id="finalTimelineScroll" class="timeline-track view-only final-review-track" role="region" aria-label="Deine komplette Zeitachse am Spielende"></div>
+        </section>
+
+        <div id="gameOverModeSwitchWrap" class="mode-switch-bar mode-switch-gameover">
+          <span class="mode-switch-label">Modus für nächste Partie</span>
+          <div class="mode-seg" role="group" aria-label="Modus für nächste Partie wählen">
+            <button type="button" class="mode-seg-btn active" data-mode-switch="CLASSIC">🎲 Klassisch</button>
+            <button type="button" class="mode-seg-btn" data-mode-switch="BATTLE">⚔️ Battle</button>
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button id="btnPlayAgainDirect" class="btn-primary btn-full" type="button">Direkt neue Runde starten</button>
+          <button id="btnPlayAgain" class="btn-ghost btn-full" type="button">Zurück zur Lobby</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Scoreboard Drawer Modal -->
+    <div id="scoreboardModal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Rangliste">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2>🏆 Live-Rangliste</h2>
+          <button id="btnCloseScoreboard" class="icon-close" type="button" aria-label="Schließen">✕</button>
+        </div>
+        <div id="liveLeaderboardList" class="leaderboard-list"></div>
+      </div>
+    </div>
+
+    <!-- Floating Drag Ghost Card Container -->
+    <div id="dragGhost" class="drag-ghost hidden" aria-hidden="true">
+      <div class="playing-card card-back-face">
+        <div class="card-back-inner">
+          <div class="card-corner top-left">♪</div>
+          <div class="card-back-medallion">
+            <div class="medallion-ring"></div>
+            <span class="medallion-q">?</span>
+          </div>
+          <div class="card-back-caption">Ablegen…</div>
+          <div class="card-corner bottom-right">♪</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+
+  <script src="./tuneline-env.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if (window.TUNELINE_RUNTIME === "static-webrtc") {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "./static/host-ui.css";
+      document.head.appendChild(link);
+      const boot = document.createElement("script");
+      boot.src = "./static/bootstrap.js";
+      document.body.appendChild(boot);
+    }
+  </script>
+</body>
+</html>

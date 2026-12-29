@@ -1,0 +1,1802 @@
+[
+  {
+    "t": "The Twist",
+    "a": "Chubby Checker",
+    "y": 1960,
+    "d": 64638140
+  },
+  {
+    "t": "Twist and Shout",
+    "a": "The Isley Brothers",
+    "y": 1962,
+    "d": 108321864
+  },
+  {
+    "t": "Dancing in the Street",
+    "a": "Martha and the Vandellas",
+    "y": 1964,
+    "d": 909576
+  },
+  {
+    "t": "I Got You (I Feel Good)",
+    "a": "James Brown",
+    "y": 1965,
+    "d": 598055772
+  },
+  {
+    "t": "Respect",
+    "a": "Aretha Franklin",
+    "y": 1967,
+    "d": 904732
+  },
+  {
+    "t": "Build Me Up Buttercup",
+    "a": "The Foundations",
+    "y": 1968,
+    "d": 3813135572
+  },
+  {
+    "t": "I Want You Back",
+    "a": "The Jackson 5",
+    "y": 1969,
+    "d": 4188287
+  },
+  {
+    "t": "Sweet Caroline",
+    "a": "Neil Diamond",
+    "y": 1969,
+    "d": 145434430
+  },
+  {
+    "t": "ABC",
+    "a": "The Jackson 5",
+    "y": 1970,
+    "d": 920082
+  },
+  {
+    "t": "Signed, Sealed, Delivered I'm Yours",
+    "a": "Stevie Wonder",
+    "y": 1970,
+    "d": 788643242
+  },
+  {
+    "t": "Superstition",
+    "a": "Stevie Wonder",
+    "y": 1972,
+    "d": 596034702
+  },
+  {
+    "t": "Love's Theme",
+    "a": "Love Unlimited Orchestra",
+    "y": 1973,
+    "d": 537988652
+  },
+  {
+    "t": "Kung Fu Fighting",
+    "a": "Carl Douglas",
+    "y": 1974,
+    "d": 3803084342
+  },
+  {
+    "t": "Lady Marmalade",
+    "a": "Labelle",
+    "y": 1974,
+    "d": 466934052
+  },
+  {
+    "t": "Rock the Boat",
+    "a": "The Hues Corporation",
+    "y": 1974,
+    "d": 106115758
+  },
+  {
+    "t": "Waterloo",
+    "a": "ABBA",
+    "y": 1974,
+    "d": 76376889
+  },
+  {
+    "t": "Get Down Tonight",
+    "a": "KC and the Sunshine Band",
+    "y": 1975,
+    "d": 3232932
+  },
+  {
+    "t": "Mamma Mia",
+    "a": "ABBA",
+    "y": 1975,
+    "d": 884030
+  },
+  {
+    "t": "SOS",
+    "a": "ABBA",
+    "y": 1975,
+    "d": 884037
+  },
+  {
+    "t": "That's the Way (I Like It)",
+    "a": "KC and the Sunshine Band",
+    "y": 1975,
+    "d": 3151321
+  },
+  {
+    "t": "The Hustle",
+    "a": "Van McCoy",
+    "y": 1975,
+    "d": 1622544002
+  },
+  {
+    "t": "Car Wash",
+    "a": "Rose Royce",
+    "y": 1976,
+    "d": 2061629137
+  },
+  {
+    "t": "Daddy Cool",
+    "a": "Boney M.",
+    "y": 1976,
+    "d": 364951
+  },
+  {
+    "t": "Dancing Queen",
+    "a": "ABBA",
+    "y": 1976,
+    "d": 884025
+  },
+  {
+    "t": "Play That Funky Music",
+    "a": "Wild Cherry",
+    "y": 1976,
+    "d": 1067076
+  },
+  {
+    "t": "Shake Your Booty",
+    "a": "KC and the Sunshine Band",
+    "y": 1976,
+    "d": 3151319
+  },
+  {
+    "t": "Sunny",
+    "a": "Boney M.",
+    "y": 1976,
+    "d": 3409416781
+  },
+  {
+    "t": "Boogie Nights",
+    "a": "Heatwave",
+    "y": 1977,
+    "d": 1161507342
+  },
+  {
+    "t": "I Feel Love",
+    "a": "Donna Summer",
+    "y": 1977,
+    "d": 1560033
+  },
+  {
+    "t": "Ma Baker",
+    "a": "Boney M.",
+    "y": 1977,
+    "d": 1049893
+  },
+  {
+    "t": "Night Fever",
+    "a": "Bee Gees",
+    "y": 1977,
+    "d": 139138751
+  },
+  {
+    "t": "Stayin' Alive",
+    "a": "Bee Gees",
+    "y": 1977,
+    "d": 139138743
+  },
+  {
+    "t": "Yes Sir, I Can Boogie",
+    "a": "Baccara",
+    "y": 1977,
+    "d": 16235816
+  },
+  {
+    "t": "Boogie Oogie Oogie",
+    "a": "A Taste of Honey",
+    "y": 1978,
+    "d": 13530467
+  },
+  {
+    "t": "Don't Stop Me Now",
+    "a": "Queen",
+    "y": 1978,
+    "d": 4092329741
+  },
+  {
+    "t": "I Will Survive",
+    "a": "Gloria Gaynor",
+    "y": 1978,
+    "d": 725636482
+  },
+  {
+    "t": "Le Freak",
+    "a": "Chic",
+    "y": 1978,
+    "d": 72060062
+  },
+  {
+    "t": "Macho Man",
+    "a": "Village People",
+    "y": 1978,
+    "d": 3807492342
+  },
+  {
+    "t": "Rasputin",
+    "a": "Boney M.",
+    "y": 1978,
+    "d": 364962
+  },
+  {
+    "t": "Rivers of Babylon",
+    "a": "Boney M.",
+    "y": 1978,
+    "d": 968798
+  },
+  {
+    "t": "September",
+    "a": "Earth, Wind & Fire",
+    "y": 1978,
+    "d": 487484142
+  },
+  {
+    "t": "Y.M.C.A.",
+    "a": "Village People",
+    "y": 1978,
+    "d": 3809086042
+  },
+  {
+    "t": "You're the One That I Want",
+    "a": "John Travolta & Olivia Newton-John",
+    "y": 1978,
+    "d": 3838467971
+  },
+  {
+    "t": "Bad Girls",
+    "a": "Donna Summer",
+    "y": 1979,
+    "d": 538706962
+  },
+  {
+    "t": "Don't Stop 'Til You Get Enough",
+    "a": "Michael Jackson",
+    "y": 1979,
+    "d": 15586296
+  },
+  {
+    "t": "Gimme! Gimme! Gimme!",
+    "a": "ABBA",
+    "y": 1979,
+    "d": 884041
+  },
+  {
+    "t": "Good Times",
+    "a": "Chic",
+    "y": 1979,
+    "d": 6614292
+  },
+  {
+    "t": "Hot Stuff",
+    "a": "Donna Summer",
+    "y": 1979,
+    "d": 538706952
+  },
+  {
+    "t": "Ring My Bell",
+    "a": "Anita Ward",
+    "y": 1979,
+    "d": 404691712
+  },
+  {
+    "t": "We Are Family",
+    "a": "Sister Sledge",
+    "y": 1979,
+    "d": 846327
+  },
+  {
+    "t": "Another One Bites the Dust",
+    "a": "Queen",
+    "y": 1980,
+    "d": 4092324041
+  },
+  {
+    "t": "Call Me",
+    "a": "Blondie",
+    "y": 1980,
+    "d": 3104486
+  },
+  {
+    "t": "Celebration",
+    "a": "Kool & The Gang",
+    "y": 1980,
+    "d": 906568
+  },
+  {
+    "t": "Funkytown",
+    "a": "Lipps Inc.",
+    "y": 1980,
+    "d": 1241609712
+  },
+  {
+    "t": "I'm Coming Out",
+    "a": "Diana Ross",
+    "y": 1980,
+    "d": 4677575
+  },
+  {
+    "t": "Super Trouper",
+    "a": "ABBA",
+    "y": 1980,
+    "d": 884033
+  },
+  {
+    "t": "Upside Down",
+    "a": "Diana Ross",
+    "y": 1980,
+    "d": 4677572
+  },
+  {
+    "t": "Don't You Want Me",
+    "a": "The Human League",
+    "y": 1981,
+    "d": 3152080
+  },
+  {
+    "t": "Let's Groove",
+    "a": "Earth, Wind & Fire",
+    "y": 1981,
+    "d": 27533911
+  },
+  {
+    "t": "Physical",
+    "a": "Olivia Newton-John",
+    "y": 1981,
+    "d": 3872261161
+  },
+  {
+    "t": "Super Freak",
+    "a": "Rick James",
+    "y": 1981,
+    "d": 543150512
+  },
+  {
+    "t": "Tainted Love",
+    "a": "Soft Cell",
+    "y": 1981,
+    "d": 1173622
+  },
+  {
+    "t": "Billie Jean",
+    "a": "Michael Jackson",
+    "y": 1982,
+    "d": 4603408
+  },
+  {
+    "t": "Come On Eileen",
+    "a": "Dexys Midnight Runners",
+    "y": 1982,
+    "d": 106344460
+  },
+  {
+    "t": "I'm So Excited",
+    "a": "The Pointer Sisters",
+    "y": 1982,
+    "d": 346967941
+  },
+  {
+    "t": "It's Raining Men",
+    "a": "The Weather Girls",
+    "y": 1982,
+    "d": 555755
+  },
+  {
+    "t": "Thriller",
+    "a": "Michael Jackson",
+    "y": 1982,
+    "d": 555639
+  },
+  {
+    "t": "All Night Long (All Night)",
+    "a": "Lionel Richie",
+    "y": 1983,
+    "d": 920062
+  },
+  {
+    "t": "Blue Monday",
+    "a": "New Order",
+    "y": 1983,
+    "d": 7337280
+  },
+  {
+    "t": "Flashdance... What a Feeling",
+    "a": "Irene Cara",
+    "y": 1983,
+    "d": 3413905571
+  },
+  {
+    "t": "Girls Just Want to Have Fun",
+    "a": "Cyndi Lauper",
+    "y": 1983,
+    "d": 72194071
+  },
+  {
+    "t": "Holiday",
+    "a": "Madonna",
+    "y": 1983,
+    "d": 723836
+  },
+  {
+    "t": "Maniac",
+    "a": "Michael Sembello",
+    "y": 1983,
+    "d": 540168502
+  },
+  {
+    "t": "Sweet Dreams (Are Made of This)",
+    "a": "Eurythmics",
+    "y": 1983,
+    "d": 2167022
+  },
+  {
+    "t": "Footloose",
+    "a": "Kenny Loggins",
+    "y": 1984,
+    "d": 541848
+  },
+  {
+    "t": "Ghostbusters",
+    "a": "Ray Parker Jr.",
+    "y": 1984,
+    "d": 128547767
+  },
+  {
+    "t": "Jump (For My Love)",
+    "a": "The Pointer Sisters",
+    "y": 1984,
+    "d": 599025
+  },
+  {
+    "t": "Like a Virgin",
+    "a": "Madonna",
+    "y": 1984,
+    "d": 678336
+  },
+  {
+    "t": "Material Girl",
+    "a": "Madonna",
+    "y": 1984,
+    "d": 723861
+  },
+  {
+    "t": "Smalltown Boy",
+    "a": "Bronski Beat",
+    "y": 1984,
+    "d": 428735732
+  },
+  {
+    "t": "You Spin Me Round (Like a Record)",
+    "a": "Dead or Alive",
+    "y": 1984,
+    "d": 1270621792
+  },
+  {
+    "t": "You're My Heart, You're My Soul",
+    "a": "Modern Talking",
+    "y": 1984,
+    "d": 548507
+  },
+  {
+    "t": "Cheri, Cheri Lady",
+    "a": "Modern Talking",
+    "y": 1985,
+    "d": 74249000
+  },
+  {
+    "t": "Into the Groove",
+    "a": "Madonna",
+    "y": 1985,
+    "d": 3824997371
+  },
+  {
+    "t": "Take On Me",
+    "a": "a-ha",
+    "y": 1985,
+    "d": 664107
+  },
+  {
+    "t": "Tarzan Boy",
+    "a": "Baltimora",
+    "y": 1985,
+    "d": 3389903
+  },
+  {
+    "t": "Walking on Sunshine",
+    "a": "Katrina and the Waves",
+    "y": 1985,
+    "d": 3166724
+  },
+  {
+    "t": "Brother Louie",
+    "a": "Modern Talking",
+    "y": 1986,
+    "d": 548510
+  },
+  {
+    "t": "Kiss",
+    "a": "Prince",
+    "y": 1986,
+    "d": 664178
+  },
+  {
+    "t": "Venus",
+    "a": "Bananarama",
+    "y": 1986,
+    "d": 420143322
+  },
+  {
+    "t": "Walk Like an Egyptian",
+    "a": "The Bangles",
+    "y": 1986,
+    "d": 1056919
+  },
+  {
+    "t": "(I've Had) The Time of My Life",
+    "a": "Bill Medley & Jennifer Warnes",
+    "y": 1987,
+    "d": 13147974
+  },
+  {
+    "t": "Bad",
+    "a": "Michael Jackson",
+    "y": 1987,
+    "d": 8164631
+  },
+  {
+    "t": "I Should Be So Lucky",
+    "a": "Kylie Minogue",
+    "y": 1987,
+    "d": 3785971252
+  },
+  {
+    "t": "I Wanna Dance with Somebody",
+    "a": "Whitney Houston",
+    "y": 1987,
+    "d": 3410784901
+  },
+  {
+    "t": "Never Gonna Give You Up",
+    "a": "Rick Astley",
+    "y": 1987,
+    "d": 14408104
+  },
+  {
+    "t": "Push It",
+    "a": "Salt-N-Pepa",
+    "y": 1987,
+    "d": 537989342
+  },
+  {
+    "t": "I'm Gonna Be (500 Miles)",
+    "a": "The Proclaimers",
+    "y": 1988,
+    "d": 3109247
+  },
+  {
+    "t": "Lambada",
+    "a": "Kaoma",
+    "y": 1989,
+    "d": 309174
+  },
+  {
+    "t": "Love Shack",
+    "a": "The B-52's",
+    "y": 1989,
+    "d": 3929350
+  },
+  {
+    "t": "Pump Up the Jam",
+    "a": "Technotronic",
+    "y": 1989,
+    "d": 2961498
+  },
+  {
+    "t": "Ride on Time",
+    "a": "Black Box",
+    "y": 1989,
+    "d": 70051871
+  },
+  {
+    "t": "Gonna Make You Sweat",
+    "a": "C+C Music Factory",
+    "y": 1990,
+    "d": 1065728
+  },
+  {
+    "t": "Groove Is in the Heart",
+    "a": "Deee-Lite",
+    "y": 1990,
+    "d": 75070408
+  },
+  {
+    "t": "Show Me Love",
+    "a": "Robin S.",
+    "y": 1990,
+    "d": 6628158
+  },
+  {
+    "t": "The Power",
+    "a": "Snap!",
+    "y": 1990,
+    "d": 3783188362
+  },
+  {
+    "t": "U Can't Touch This",
+    "a": "MC Hammer",
+    "y": 1990,
+    "d": 3136389
+  },
+  {
+    "t": "Vogue",
+    "a": "Madonna",
+    "y": 1990,
+    "d": 723903
+  },
+  {
+    "t": "Black or White",
+    "a": "Michael Jackson",
+    "y": 1991,
+    "d": 15593566
+  },
+  {
+    "t": "Finally",
+    "a": "CeCe Peniston",
+    "y": 1991,
+    "d": 906573
+  },
+  {
+    "t": "It's My Life",
+    "a": "Dr. Alban",
+    "y": 1992,
+    "d": 3783357532
+  },
+  {
+    "t": "Jump Around",
+    "a": "House of Pain",
+    "y": 1992,
+    "d": 1584589772
+  },
+  {
+    "t": "Rhythm Is a Dancer",
+    "a": "Snap!",
+    "y": 1992,
+    "d": 3785942552
+  },
+  {
+    "t": "All That She Wants",
+    "a": "Ace of Base",
+    "y": 1993,
+    "d": 94676692
+  },
+  {
+    "t": "Mr. Vain",
+    "a": "Culture Beat",
+    "y": 1993,
+    "d": 29794781
+  },
+  {
+    "t": "Sing Hallelujah!",
+    "a": "Dr. Alban",
+    "y": 1993,
+    "d": 3783357552
+  },
+  {
+    "t": "The Rhythm of the Night",
+    "a": "Corona",
+    "y": 1993,
+    "d": 3685508042
+  },
+  {
+    "t": "What Is Love",
+    "a": "Haddaway",
+    "y": 1993,
+    "d": 3786149242
+  },
+  {
+    "t": "Cotton Eye Joe",
+    "a": "Rednex",
+    "y": 1994,
+    "d": 419139102
+  },
+  {
+    "t": "Hyper Hyper",
+    "a": "Scooter",
+    "y": 1994,
+    "d": 2168791307
+  },
+  {
+    "t": "Saturday Night",
+    "a": "Whigfield",
+    "y": 1994,
+    "d": 6907036
+  },
+  {
+    "t": "Scatman (Ski-Ba-Bop-Ba-Dop-Bop)",
+    "a": "Scatman John",
+    "y": 1994,
+    "d": 99360002
+  },
+  {
+    "t": "Sweet Dreams",
+    "a": "La Bouche",
+    "y": 1994,
+    "d": 13166572
+  },
+  {
+    "t": "Be My Lover",
+    "a": "La Bouche",
+    "y": 1995,
+    "d": 4096754
+  },
+  {
+    "t": "Children",
+    "a": "Robert Miles",
+    "y": 1995,
+    "d": 91348522
+  },
+  {
+    "t": "Insomnia",
+    "a": "Faithless",
+    "y": 1995,
+    "d": 15641322
+  },
+  {
+    "t": "Macarena",
+    "a": "Los del Río",
+    "y": 1995,
+    "d": 990761
+  },
+  {
+    "t": "Coco Jamboo",
+    "a": "Mr. President",
+    "y": 1996,
+    "d": 3843390581
+  },
+  {
+    "t": "Firestarter",
+    "a": "The Prodigy",
+    "y": 1996,
+    "d": 62126191
+  },
+  {
+    "t": "Freed from Desire",
+    "a": "Gala",
+    "y": 1996,
+    "d": 6907156
+  },
+  {
+    "t": "Wannabe",
+    "a": "Spice Girls",
+    "y": 1996,
+    "d": 3133738
+  },
+  {
+    "t": "Around the World",
+    "a": "Daft Punk",
+    "y": 1997,
+    "d": 3129775
+  },
+  {
+    "t": "Everybody (Backstreet's Back)",
+    "a": "Backstreet Boys",
+    "y": 1997,
+    "d": 15608663
+  },
+  {
+    "t": "Samba de Janeiro",
+    "a": "Bellini",
+    "y": 1997,
+    "d": 63049355
+  },
+  {
+    "t": "Tubthumping",
+    "a": "Chumbawamba",
+    "y": 1997,
+    "d": 3154917
+  },
+  {
+    "t": "9 PM (Till I Come)",
+    "a": "ATB",
+    "y": 1998,
+    "d": 61639624
+  },
+  {
+    "t": "Believe",
+    "a": "Cher",
+    "y": 1998,
+    "d": 786717
+  },
+  {
+    "t": "Blue (Da Ba Dee)",
+    "a": "Eiffel 65",
+    "y": 1998,
+    "d": 89629797
+  },
+  {
+    "t": "Boom, Boom, Boom, Boom!!",
+    "a": "Vengaboys",
+    "y": 1998,
+    "d": 1802253167
+  },
+  {
+    "t": "How Much Is the Fish?",
+    "a": "Scooter",
+    "y": 1998,
+    "d": 2168791217
+  },
+  {
+    "t": "Music Sounds Better with You",
+    "a": "Stardust",
+    "y": 1998,
+    "d": 695110932
+  },
+  {
+    "t": "Praise You",
+    "a": "Fatboy Slim",
+    "y": 1998,
+    "d": 3801561902
+  },
+  {
+    "t": "We Like to Party!",
+    "a": "Vengaboys",
+    "y": 1998,
+    "d": 1802244617
+  },
+  {
+    "t": "Better Off Alone",
+    "a": "Alice Deejay",
+    "y": 1999,
+    "d": 1802291377
+  },
+  {
+    "t": "Freestyler",
+    "a": "Bomfunk MC's",
+    "y": 1999,
+    "d": 5363024
+  },
+  {
+    "t": "L'Amour Toujours",
+    "a": "Gigi D'Agostino",
+    "y": 1999,
+    "d": 61751399
+  },
+  {
+    "t": "Livin' la Vida Loca",
+    "a": "Ricky Martin",
+    "y": 1999,
+    "d": 13704591
+  },
+  {
+    "t": "Mambo No. 5",
+    "a": "Lou Bega",
+    "y": 1999,
+    "d": 434625962
+  },
+  {
+    "t": "Sandstorm",
+    "a": "Darude",
+    "y": 1999,
+    "d": 11390027
+  },
+  {
+    "t": "Groovejet (If This Ain't Love)",
+    "a": "Spiller feat. Sophie Ellis-Bextor",
+    "y": 2000,
+    "d": 3156066381
+  },
+  {
+    "t": "One More Time",
+    "a": "Daft Punk",
+    "y": 2000,
+    "d": 3135553
+  },
+  {
+    "t": "Who Let the Dogs Out",
+    "a": "Baha Men",
+    "y": 2000,
+    "d": 3389258
+  },
+  {
+    "t": "Can't Get You Out of My Head",
+    "a": "Kylie Minogue",
+    "y": 2001,
+    "d": 3098100
+  },
+  {
+    "t": "Harder, Better, Faster, Stronger",
+    "a": "Daft Punk",
+    "y": 2001,
+    "d": 3135556
+  },
+  {
+    "t": "Murder on the Dancefloor",
+    "a": "Sophie Ellis-Bextor",
+    "y": 2001,
+    "d": 4181750
+  },
+  {
+    "t": "Whenever, Wherever",
+    "a": "Shakira",
+    "y": 2001,
+    "d": 15211178
+  },
+  {
+    "t": "The Ketchup Song (Aserejé)",
+    "a": "Las Ketchup",
+    "y": 2002,
+    "d": 476739462
+  },
+  {
+    "t": "Crazy in Love",
+    "a": "Beyoncé",
+    "y": 2003,
+    "d": 609244
+  },
+  {
+    "t": "Get Busy",
+    "a": "Sean Paul",
+    "y": 2003,
+    "d": 364292561
+  },
+  {
+    "t": "Hey Ya!",
+    "a": "Outkast",
+    "y": 2003,
+    "d": 628266
+  },
+  {
+    "t": "In da Club",
+    "a": "50 Cent",
+    "y": 2003,
+    "d": 1141668
+  },
+  {
+    "t": "Maria (I Like It Loud)",
+    "a": "Scooter",
+    "y": 2003,
+    "d": 2168791247
+  },
+  {
+    "t": "Call on Me",
+    "a": "Eric Prydz",
+    "y": 2004,
+    "d": 340051261
+  },
+  {
+    "t": "Dragostea Din Tei",
+    "a": "O-Zone",
+    "y": 2004,
+    "d": 1411240392
+  },
+  {
+    "t": "Gasolina",
+    "a": "Daddy Yankee",
+    "y": 2004,
+    "d": 3165861441
+  },
+  {
+    "t": "Toxic",
+    "a": "Britney Spears",
+    "y": 2004,
+    "d": 15391618
+  },
+  {
+    "t": "Yeah!",
+    "a": "Usher",
+    "y": 2004,
+    "d": 13783449
+  },
+  {
+    "t": "Don't Cha",
+    "a": "The Pussycat Dolls",
+    "y": 2005,
+    "d": 886458
+  },
+  {
+    "t": "Hips Don't Lie",
+    "a": "Shakira",
+    "y": 2005,
+    "d": 3663852612
+  },
+  {
+    "t": "Hung Up",
+    "a": "Madonna",
+    "y": 2005,
+    "d": 679217
+  },
+  {
+    "t": "Love Generation",
+    "a": "Bob Sinclar",
+    "y": 2005,
+    "d": 3420337401
+  },
+  {
+    "t": "Maneater",
+    "a": "Nelly Furtado",
+    "y": 2006,
+    "d": 1151141
+  },
+  {
+    "t": "Promiscuous",
+    "a": "Nelly Furtado",
+    "y": 2006,
+    "d": 2430338
+  },
+  {
+    "t": "SexyBack",
+    "a": "Justin Timberlake",
+    "y": 2006,
+    "d": 15489383
+  },
+  {
+    "t": "World, Hold On",
+    "a": "Bob Sinclar",
+    "y": 2006,
+    "d": 2633773772
+  },
+  {
+    "t": "Destination Calabria",
+    "a": "Alex Gaudino",
+    "y": 2007,
+    "d": 5406699
+  },
+  {
+    "t": "Don't Stop the Music",
+    "a": "Rihanna",
+    "y": 2007,
+    "d": 925108
+  },
+  {
+    "t": "Low",
+    "a": "Flo Rida",
+    "y": 2007,
+    "d": 577813412
+  },
+  {
+    "t": "Day 'n' Nite (Crookers Remix)",
+    "a": "Kid Cudi",
+    "y": 2008,
+    "d": 4232307
+  },
+  {
+    "t": "Infinity 2008",
+    "a": "Guru Josh Project",
+    "y": 2008,
+    "d": 61686264
+  },
+  {
+    "t": "Just Dance",
+    "a": "Lady Gaga",
+    "y": 2008,
+    "d": 2603555
+  },
+  {
+    "t": "Poker Face",
+    "a": "Lady Gaga",
+    "y": 2008,
+    "d": 2603558
+  },
+  {
+    "t": "Alors on danse",
+    "a": "Stromae",
+    "y": 2009,
+    "d": 7046191
+  },
+  {
+    "t": "Evacuate the Dancefloor",
+    "a": "Cascada",
+    "y": 2009,
+    "d": 13393735
+  },
+  {
+    "t": "I Gotta Feeling",
+    "a": "Black Eyed Peas",
+    "y": 2009,
+    "d": 4619466
+  },
+  {
+    "t": "Stereo Love",
+    "a": "Edward Maya & Vika Jigulina",
+    "y": 2009,
+    "d": 1254389442
+  },
+  {
+    "t": "Tik Tok",
+    "a": "Kesha",
+    "y": 2009,
+    "d": 4764905
+  },
+  {
+    "t": "When Love Takes Over",
+    "a": "David Guetta & Kelly Rowland",
+    "y": 2009,
+    "d": 673165742
+  },
+  {
+    "t": "Club Can't Handle Me",
+    "a": "Flo Rida",
+    "y": 2010,
+    "d": 587566292
+  },
+  {
+    "t": "DJ Got Us Fallin' in Love",
+    "a": "Usher",
+    "y": 2010,
+    "d": 15597245
+  },
+  {
+    "t": "Danza Kuduro",
+    "a": "Don Omar & Lucenzo",
+    "y": 2010,
+    "d": 1161020382
+  },
+  {
+    "t": "Dynamite",
+    "a": "Taio Cruz",
+    "y": 2010,
+    "d": 7063920
+  },
+  {
+    "t": "We No Speak Americano",
+    "a": "Yolanda Be Cool & DCUP",
+    "y": 2010,
+    "d": 1147324742
+  },
+  {
+    "t": "Give Me Everything",
+    "a": "Pitbull",
+    "y": 2011,
+    "d": 10308117
+  },
+  {
+    "t": "Levels",
+    "a": "Avicii",
+    "y": 2011,
+    "d": 26614701
+  },
+  {
+    "t": "Moves Like Jagger",
+    "a": "Maroon 5",
+    "y": 2011,
+    "d": 12724819
+  },
+  {
+    "t": "On the Floor",
+    "a": "Jennifer Lopez & Pitbull",
+    "y": 2011,
+    "d": 10496671
+  },
+  {
+    "t": "Party Rock Anthem",
+    "a": "LMFAO",
+    "y": 2011,
+    "d": 12452085
+  },
+  {
+    "t": "Sexy and I Know It",
+    "a": "LMFAO",
+    "y": 2011,
+    "d": 12452086
+  },
+  {
+    "t": "Titanium",
+    "a": "David Guetta & Sia",
+    "y": 2011,
+    "d": 62847142
+  },
+  {
+    "t": "We Found Love",
+    "a": "Rihanna & Calvin Harris",
+    "y": 2011,
+    "d": 14525574
+  },
+  {
+    "t": "Don't You Worry Child",
+    "a": "Swedish House Mafia",
+    "y": 2012,
+    "d": 60842360
+  },
+  {
+    "t": "Euphoria",
+    "a": "Loreen",
+    "y": 2012,
+    "d": 67466760
+  },
+  {
+    "t": "I Love It",
+    "a": "Icona Pop",
+    "y": 2012,
+    "d": 54420921
+  },
+  {
+    "t": "Scream & Shout",
+    "a": "will.i.am & Britney Spears",
+    "y": 2012,
+    "d": 62439051
+  },
+  {
+    "t": "Animals",
+    "a": "Martin Garrix",
+    "y": 2013,
+    "d": 2102633427
+  },
+  {
+    "t": "Get Lucky",
+    "a": "Daft Punk",
+    "y": 2013,
+    "d": 66609426
+  },
+  {
+    "t": "Timber",
+    "a": "Pitbull & Kesha",
+    "y": 2013,
+    "d": 73188243
+  },
+  {
+    "t": "Turn Down for What",
+    "a": "DJ Snake & Lil Jon",
+    "y": 2013,
+    "d": 73707710
+  },
+  {
+    "t": "Wake Me Up",
+    "a": "Avicii",
+    "y": 2013,
+    "d": 70266756
+  },
+  {
+    "t": "Are You With Me",
+    "a": "Lost Frequencies",
+    "y": 2014,
+    "d": 81300218
+  },
+  {
+    "t": "Firestone",
+    "a": "Kygo",
+    "y": 2014,
+    "d": 90726629
+  },
+  {
+    "t": "Prayer in C (Robin Schulz Remix)",
+    "a": "Lilly Wood & The Prick",
+    "y": 2014,
+    "d": 7155162
+  },
+  {
+    "t": "Rather Be",
+    "a": "Clean Bandit",
+    "y": 2014,
+    "d": 73982869
+  },
+  {
+    "t": "Summer",
+    "a": "Calvin Harris",
+    "y": 2014,
+    "d": 88936747
+  },
+  {
+    "t": "Uptown Funk",
+    "a": "Mark Ronson & Bruno Mars",
+    "y": 2014,
+    "d": 92734438
+  },
+  {
+    "t": "Waves (Robin Schulz Remix)",
+    "a": "Mr. Probz",
+    "y": 2014,
+    "d": 1084862662
+  },
+  {
+    "t": "Faded",
+    "a": "Alan Walker",
+    "y": 2015,
+    "d": 140295501
+  },
+  {
+    "t": "Lean On",
+    "a": "Major Lazer & DJ Snake",
+    "y": 2015,
+    "d": 569166532
+  },
+  {
+    "t": "Sugar",
+    "a": "Robin Schulz",
+    "y": 2015,
+    "d": 107471416
+  },
+  {
+    "t": "Cheap Thrills",
+    "a": "Sia",
+    "y": 2016,
+    "d": 115671688
+  },
+  {
+    "t": "Don't Let Me Down",
+    "a": "The Chainsmokers",
+    "y": 2016,
+    "d": 119302924
+  },
+  {
+    "t": "One Dance",
+    "a": "Drake",
+    "y": 2016,
+    "d": 124603270
+  },
+  {
+    "t": "This Girl",
+    "a": "Kungs vs Cookin' on 3 Burners",
+    "y": 2016,
+    "d": 3472745031
+  },
+  {
+    "t": "This Is What You Came For",
+    "a": "Calvin Harris & Rihanna",
+    "y": 2016,
+    "d": 123883254
+  },
+  {
+    "t": "Cola",
+    "a": "CamelPhat & Elderbrook",
+    "y": 2017,
+    "d": 3155943031
+  },
+  {
+    "t": "Despacito",
+    "a": "Luis Fonsi & Daddy Yankee",
+    "y": 2017,
+    "d": 623698142
+  },
+  {
+    "t": "Mi Gente",
+    "a": "J Balvin & Willy William",
+    "y": 2017,
+    "d": 376989861
+  },
+  {
+    "t": "More Than You Know",
+    "a": "Axwell Λ Ingrosso",
+    "y": 2017,
+    "d": 362795841
+  },
+  {
+    "t": "In My Mind",
+    "a": "Dynoro & Gigi D'Agostino",
+    "y": 2018,
+    "d": 505204262
+  },
+  {
+    "t": "Losing It",
+    "a": "FISHER",
+    "y": 2018,
+    "d": 2865644802
+  },
+  {
+    "t": "One Kiss",
+    "a": "Calvin Harris & Dua Lipa",
+    "y": 2018,
+    "d": 482990352
+  },
+  {
+    "t": "Blinding Lights",
+    "a": "The Weeknd",
+    "y": 2019,
+    "d": 908604612
+  },
+  {
+    "t": "Don't Start Now",
+    "a": "Dua Lipa",
+    "y": 2019,
+    "d": 793163542
+  },
+  {
+    "t": "Piece of Your Heart",
+    "a": "MEDUZA",
+    "y": 2019,
+    "d": 623723282
+  },
+  {
+    "t": "Ride It",
+    "a": "Regard",
+    "y": 2019,
+    "d": 708907602
+  },
+  {
+    "t": "Roses (Imanbek Remix)",
+    "a": "SAINt JHN",
+    "y": 2019,
+    "d": 770293952
+  },
+  {
+    "t": "Breaking Me",
+    "a": "Topic & A7S",
+    "y": 2020,
+    "d": 831917182
+  },
+  {
+    "t": "Hypnotized",
+    "a": "Purple Disco Machine & Sophie and the Giants",
+    "y": 2020,
+    "d": 1475651602
+  },
+  {
+    "t": "Jerusalema",
+    "a": "Master KG",
+    "y": 2020,
+    "d": 1015793062
+  },
+  {
+    "t": "Levitating",
+    "a": "Dua Lipa",
+    "y": 2020,
+    "d": 1124841682
+  },
+  {
+    "t": "Rain on Me",
+    "a": "Lady Gaga & Ariana Grande",
+    "y": 2020,
+    "d": 973317062
+  },
+  {
+    "t": "Savage Love",
+    "a": "Jawsh 685 & Jason Derulo",
+    "y": 2020,
+    "d": 986939372
+  },
+  {
+    "t": "Acapulco",
+    "a": "Jason Derulo",
+    "y": 2021,
+    "d": 1475015172
+  },
+  {
+    "t": "Cold Heart (PNAU Remix)",
+    "a": "Elton John & Dua Lipa",
+    "y": 2021,
+    "d": 1457025872
+  },
+  {
+    "t": "Do It to It",
+    "a": "ACRAZE",
+    "y": 2021,
+    "d": 3482503451
+  },
+  {
+    "t": "Dopamine",
+    "a": "Purple Disco Machine",
+    "y": 2021,
+    "d": 1470250972
+  },
+  {
+    "t": "Friday",
+    "a": "Riton x Nightcrawlers",
+    "y": 2021,
+    "d": 2717935992
+  },
+  {
+    "t": "Never Going Home",
+    "a": "Kungs",
+    "y": 2021,
+    "d": 1372169352
+  },
+  {
+    "t": "Pepas",
+    "a": "Farruko",
+    "y": 2021,
+    "d": 1411181832
+  },
+  {
+    "t": "The Motto",
+    "a": "Tiësto & Ava Max",
+    "y": 2021,
+    "d": 1522607422
+  },
+  {
+    "t": "Where Are You Now",
+    "a": "Lost Frequencies & Calum Scott",
+    "y": 2021,
+    "d": 1432930542
+  },
+  {
+    "t": "About Damn Time",
+    "a": "Lizzo",
+    "y": 2022,
+    "d": 1818665207
+  },
+  {
+    "t": "Afraid to Feel",
+    "a": "LF SYSTEM",
+    "y": 2022,
+    "d": 1703521177
+  },
+  {
+    "t": "B.O.T.A.",
+    "a": "Eliza Rose & Interplanetary Criminal",
+    "y": 2022,
+    "d": 1862856447
+  },
+  {
+    "t": "Belly Dancer",
+    "a": "Imanbek & BYOR",
+    "y": 2022,
+    "d": 1650410302
+  },
+  {
+    "t": "Clap Your Hands",
+    "a": "Kungs",
+    "y": 2022,
+    "d": 1652258222
+  },
+  {
+    "t": "Crazy What Love Can Do",
+    "a": "David Guetta, Becky Hill & Ella Henderson",
+    "y": 2022,
+    "d": 1685068157
+  },
+  {
+    "t": "Delilah (pull me out of this)",
+    "a": "Fred again..",
+    "y": 2022,
+    "d": 1924777117
+  },
+  {
+    "t": "Ferrari",
+    "a": "James Hype & Miggy Dela Rosa",
+    "y": 2022,
+    "d": 1705986647
+  },
+  {
+    "t": "I'm Good (Blue)",
+    "a": "David Guetta & Bebe Rexha",
+    "y": 2022,
+    "d": 1874467717
+  },
+  {
+    "t": "In the Dark",
+    "a": "Purple Disco Machine & Sophie and the Giants",
+    "y": 2022,
+    "d": 1621264682
+  },
+  {
+    "t": "(It Goes Like) Nanana",
+    "a": "Peggy Gou",
+    "y": 2023,
+    "d": 2444007035
+  },
+  {
+    "t": "Atmosphere",
+    "a": "FISHER & Kita Alexander",
+    "y": 2023,
+    "d": 2400516195
+  },
+  {
+    "t": "Baby Don't Hurt Me",
+    "a": "David Guetta, Anne-Marie & Coi Leray",
+    "y": 2023,
+    "d": 2216207477
+  },
+  {
+    "t": "Baddadan",
+    "a": "Chase & Status",
+    "y": 2023,
+    "d": 2376304835
+  },
+  {
+    "t": "Dance the Night",
+    "a": "Dua Lipa",
+    "y": 2023,
+    "d": 2373296475
+  },
+  {
+    "t": "Disconnect",
+    "a": "Becky Hill & Chase & Status",
+    "y": 2023,
+    "d": 2358398035
+  },
+  {
+    "t": "Houdini",
+    "a": "Dua Lipa",
+    "y": 2023,
+    "d": 2525537871
+  },
+  {
+    "t": "Miracle",
+    "a": "Calvin Harris & Ellie Goulding",
+    "y": 2023,
+    "d": 2182322087
+  },
+  {
+    "t": "Mwaki",
+    "a": "Zerb & Sofiya Nzau",
+    "y": 2023,
+    "d": 2461506635
+  },
+  {
+    "t": "Padam Padam",
+    "a": "Kylie Minogue",
+    "y": 2023,
+    "d": 3788156152
+  },
+  {
+    "t": "Prada",
+    "a": "cassö, RAYE & D-Block Europe",
+    "y": 2023,
+    "d": 2403785095
+  },
+  {
+    "t": "Rush",
+    "a": "Troye Sivan",
+    "y": 2023,
+    "d": 2347250765
+  },
+  {
+    "t": "Strangers",
+    "a": "Kenya Grace",
+    "y": 2023,
+    "d": 2427437035
+  },
+  {
+    "t": "Stumblin' In",
+    "a": "CYRIL",
+    "y": 2023,
+    "d": 2537448451
+  },
+  {
+    "t": "Substitution",
+    "a": "Purple Disco Machine & Kungs",
+    "y": 2023,
+    "d": 2180342597
+  },
+  {
+    "t": "Tattoo",
+    "a": "Loreen",
+    "y": 2023,
+    "d": 2166864777
+  },
+  {
+    "t": "360",
+    "a": "Charli xcx",
+    "y": 2024,
+    "d": 2833834772
+  },
+  {
+    "t": "APT.",
+    "a": "ROSÉ & Bruno Mars",
+    "y": 2024,
+    "d": 3050380851
+  },
+  {
+    "t": "Apple",
+    "a": "Charli xcx",
+    "y": 2024,
+    "d": 2833834872
+  },
+  {
+    "t": "Espresso",
+    "a": "Sabrina Carpenter",
+    "y": 2024,
+    "d": 2743578151
+  },
+  {
+    "t": "Guess",
+    "a": "Charli xcx & Billie Eilish",
+    "y": 2024,
+    "d": 2929354381
+  },
+  {
+    "t": "Move",
+    "a": "Adam Port, Stryv & Malachiii",
+    "y": 2024,
+    "d": 2823893032
+  },
+  {
+    "t": "Pedro",
+    "a": "Jaxomy, Agatino Romero & Raffaella Carrà",
+    "y": 2024,
+    "d": 2712128861
+  },
+  {
+    "t": "The Sound of Silence (CYRIL Remix)",
+    "a": "Disturbed",
+    "y": 2024,
+    "d": 2643618032
+  },
+  {
+    "t": "Training Season",
+    "a": "Dua Lipa",
+    "y": 2024,
+    "d": 2661514912
+  },
+  {
+    "t": "Abracadabra",
+    "a": "Lady Gaga",
+    "y": 2025,
+    "d": 3214169391
+  },
+  {
+    "t": "Azizam",
+    "a": "Ed Sheeran",
+    "y": 2025,
+    "d": 3303979891
+  },
+  {
+    "t": "Blessings",
+    "a": "Calvin Harris & Clementine Douglas",
+    "y": 2025,
+    "d": 3344642921
+  },
+  {
+    "t": "Busy Woman",
+    "a": "Sabrina Carpenter",
+    "y": 2025,
+    "d": 3228090971
+  },
+  {
+    "t": "Illegal",
+    "a": "PinkPantheress",
+    "y": 2025,
+    "d": 3344984901
+  },
+  {
+    "t": "Jump",
+    "a": "BLACKPINK",
+    "y": 2025,
+    "d": 3454677991
+  },
+  {
+    "t": "No Broke Boys",
+    "a": "Disco Lines & Tinashe",
+    "y": 2025,
+    "d": 3410229851
+  },
+  {
+    "t": "Revolving Door",
+    "a": "Tate McRae",
+    "y": 2025,
+    "d": 3240044361
+  },
+  {
+    "t": "Victory Lap",
+    "a": "Fred again.., Skepta & PlaqueBoyMax",
+    "y": 2025,
+    "d": 3413895391
+  },
+  {
+    "t": "Aperture",
+    "a": "Harry Styles",
+    "y": 2026,
+    "d": 3791401032
+  },
+  {
+    "t": "I Just Might",
+    "a": "Bruno Mars",
+    "y": 2026,
+    "d": 3763842212
+  },
+  {
+    "t": "Stateside",
+    "a": "PinkPantheress",
+    "y": 2026,
+    "d": 3344984971
+  },
+  {
+    "t": "Where Is My Husband!",
+    "a": "RAYE",
+    "y": 2026,
+    "d": 3548216281
+  }
+]

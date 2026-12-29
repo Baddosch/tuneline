@@ -1,0 +1,1802 @@
+[
+  {
+    "t": "In the Mood",
+    "a": "Glenn Miller",
+    "y": 1939,
+    "d": 570273
+  },
+  {
+    "t": "Lili Marleen",
+    "a": "Lale Andersen",
+    "y": 1939,
+    "d": 75256677
+  },
+  {
+    "t": "Over the Rainbow",
+    "a": "Judy Garland",
+    "y": 1939,
+    "d": 523060
+  },
+  {
+    "t": "Strange Fruit",
+    "a": "Billie Holiday",
+    "y": 1939,
+    "d": 542807362
+  },
+  {
+    "t": "We'll Meet Again",
+    "a": "Vera Lynn",
+    "y": 1939,
+    "d": 4244324
+  },
+  {
+    "t": "Pennsylvania 6-5000",
+    "a": "Glenn Miller",
+    "y": 1940,
+    "d": 570225
+  },
+  {
+    "t": "When You Wish Upon a Star",
+    "a": "Cliff Edwards",
+    "y": 1940,
+    "d": 3145964
+  },
+  {
+    "t": "Boogie Woogie Bugle Boy",
+    "a": "The Andrews Sisters",
+    "y": 1941,
+    "d": 3243560
+  },
+  {
+    "t": "Chattanooga Choo Choo",
+    "a": "Glenn Miller",
+    "y": 1941,
+    "d": 570280
+  },
+  {
+    "t": "Take the A Train",
+    "a": "Duke Ellington",
+    "y": 1941,
+    "d": 560721
+  },
+  {
+    "t": "White Christmas",
+    "a": "Bing Crosby",
+    "y": 1942,
+    "d": 788295
+  },
+  {
+    "t": "Paper Doll",
+    "a": "Mills Brothers",
+    "y": 1943,
+    "d": 63180582
+  },
+  {
+    "t": "Swinging on a Star",
+    "a": "Bing Crosby",
+    "y": 1944,
+    "d": 1761768477
+  },
+  {
+    "t": "Sentimental Journey",
+    "a": "Doris Day & Les Brown",
+    "y": 1945,
+    "d": 134576827
+  },
+  {
+    "t": "La Vie en Rose",
+    "a": "Edith Piaf",
+    "y": 1946,
+    "d": 73693857
+  },
+  {
+    "t": "The Christmas Song",
+    "a": "Nat King Cole",
+    "y": 1946,
+    "d": 73404797
+  },
+  {
+    "t": "Nature Boy",
+    "a": "Nat King Cole",
+    "y": 1948,
+    "d": 4006122
+  },
+  {
+    "t": "Mule Train",
+    "a": "Frankie Laine",
+    "y": 1949,
+    "d": 495173192
+  },
+  {
+    "t": "Riders in the Sky",
+    "a": "Vaughn Monroe",
+    "y": 1949,
+    "d": 4046433
+  },
+  {
+    "t": "Goodnight Irene",
+    "a": "The Weavers",
+    "y": 1950,
+    "d": 2540487451
+  },
+  {
+    "t": "Mona Lisa",
+    "a": "Nat King Cole",
+    "y": 1950,
+    "d": 3095162
+  },
+  {
+    "t": "Unforgettable",
+    "a": "Nat King Cole",
+    "y": 1951,
+    "d": 78296084
+  },
+  {
+    "t": "Singin' in the Rain",
+    "a": "Gene Kelly",
+    "y": 1952,
+    "d": 1590291672
+  },
+  {
+    "t": "That's Amore",
+    "a": "Dean Martin",
+    "y": 1953,
+    "d": 3435056
+  },
+  {
+    "t": "Your Cheatin' Heart",
+    "a": "Hank Williams",
+    "y": 1953,
+    "d": 90172609
+  },
+  {
+    "t": "Fly Me to the Moon",
+    "a": "Kaye Ballard",
+    "y": 1954,
+    "d": 2111612887
+  },
+  {
+    "t": "Rock Around the Clock",
+    "a": "Bill Haley & His Comets",
+    "y": 1954,
+    "d": 1749949
+  },
+  {
+    "t": "Maybellene",
+    "a": "Chuck Berry",
+    "y": 1955,
+    "d": 540199172
+  },
+  {
+    "t": "Sixteen Tons",
+    "a": "Tennessee Ernie Ford",
+    "y": 1955,
+    "d": 3982486
+  },
+  {
+    "t": "Tutti Frutti",
+    "a": "Little Richard",
+    "y": 1955,
+    "d": 2203627
+  },
+  {
+    "t": "Heartbreak Hotel",
+    "a": "Elvis Presley",
+    "y": 1956,
+    "d": 7675085
+  },
+  {
+    "t": "Hound Dog",
+    "a": "Elvis Presley",
+    "y": 1956,
+    "d": 17479889
+  },
+  {
+    "t": "I Walk the Line",
+    "a": "Johnny Cash",
+    "y": 1956,
+    "d": 75345170
+  },
+  {
+    "t": "Que Sera, Sera",
+    "a": "Doris Day",
+    "y": 1956,
+    "d": 10317163
+  },
+  {
+    "t": "Diana",
+    "a": "Paul Anka",
+    "y": 1957,
+    "d": 964938
+  },
+  {
+    "t": "Great Balls of Fire",
+    "a": "Jerry Lee Lewis",
+    "y": 1957,
+    "d": 105121570
+  },
+  {
+    "t": "Jailhouse Rock",
+    "a": "Elvis Presley",
+    "y": 1957,
+    "d": 6596867
+  },
+  {
+    "t": "Johnny B. Goode",
+    "a": "Chuck Berry",
+    "y": 1958,
+    "d": 2689636
+  },
+  {
+    "t": "La Bamba",
+    "a": "Ritchie Valens",
+    "y": 1958,
+    "d": 104816990
+  },
+  {
+    "t": "Volare",
+    "a": "Domenico Modugno",
+    "y": 1958,
+    "d": 121617032
+  },
+  {
+    "t": "Mack the Knife",
+    "a": "Bobby Darin",
+    "y": 1959,
+    "d": 350904221
+  },
+  {
+    "t": "Put Your Head on My Shoulder",
+    "a": "Paul Anka",
+    "y": 1959,
+    "d": 13177281
+  },
+  {
+    "t": "Take Five",
+    "a": "Dave Brubeck Quartet",
+    "y": 1959,
+    "d": 72203431
+  },
+  {
+    "t": "What'd I Say",
+    "a": "Ray Charles",
+    "y": 1959,
+    "d": 1903233
+  },
+  {
+    "t": "At Last",
+    "a": "Etta James",
+    "y": 1960,
+    "d": 2171224
+  },
+  {
+    "t": "Georgia on My Mind",
+    "a": "Ray Charles",
+    "y": 1960,
+    "d": 136308028
+  },
+  {
+    "t": "Only the Lonely",
+    "a": "Roy Orbison",
+    "y": 1960,
+    "d": 10434334
+  },
+  {
+    "t": "The Twist",
+    "a": "Chubby Checker",
+    "y": 1960,
+    "d": 64638140
+  },
+  {
+    "t": "Can't Help Falling in Love",
+    "a": "Elvis Presley",
+    "y": 1961,
+    "d": 551383
+  },
+  {
+    "t": "Crazy",
+    "a": "Patsy Cline",
+    "y": 1961,
+    "d": 910546232
+  },
+  {
+    "t": "Stand by Me",
+    "a": "Ben E. King",
+    "y": 1961,
+    "d": 136710424
+  },
+  {
+    "t": "The Lion Sleeps Tonight",
+    "a": "The Tokens",
+    "y": 1961,
+    "d": 13157911
+  },
+  {
+    "t": "Green Onions",
+    "a": "Booker T. & the M.G.'s",
+    "y": 1962,
+    "d": 358680521
+  },
+  {
+    "t": "Twist and Shout",
+    "a": "The Isley Brothers",
+    "y": 1962,
+    "d": 108321864
+  },
+  {
+    "t": "Be My Baby",
+    "a": "The Ronettes",
+    "y": 1963,
+    "d": 12809317
+  },
+  {
+    "t": "I Want to Hold Your Hand",
+    "a": "The Beatles",
+    "y": 1963,
+    "d": 116348598
+  },
+  {
+    "t": "Ring of Fire",
+    "a": "Johnny Cash",
+    "y": 1963,
+    "d": 856630
+  },
+  {
+    "t": "She Loves You",
+    "a": "The Beatles",
+    "y": 1963,
+    "d": 116348596
+  },
+  {
+    "t": "My Girl",
+    "a": "The Temptations",
+    "y": 1964,
+    "d": 538643262
+  },
+  {
+    "t": "Oh, Pretty Woman",
+    "a": "Roy Orbison",
+    "y": 1964,
+    "d": 78033230
+  },
+  {
+    "t": "The Girl from Ipanema",
+    "a": "Stan Getz & Astrud Gilberto",
+    "y": 1964,
+    "d": 602454222
+  },
+  {
+    "t": "The House of the Rising Sun",
+    "a": "The Animals",
+    "y": 1964,
+    "d": 618338532
+  },
+  {
+    "t": "You Really Got Me",
+    "a": "The Kinks",
+    "y": 1964,
+    "d": 2319655705
+  },
+  {
+    "t": "(I Can't Get No) Satisfaction",
+    "a": "The Rolling Stones",
+    "y": 1965,
+    "d": 7677778
+  },
+  {
+    "t": "California Dreamin'",
+    "a": "The Mamas & the Papas",
+    "y": 1965,
+    "d": 5984642
+  },
+  {
+    "t": "Like a Rolling Stone",
+    "a": "Bob Dylan",
+    "y": 1965,
+    "d": 14477354
+  },
+  {
+    "t": "Unchained Melody",
+    "a": "The Righteous Brothers",
+    "y": 1965,
+    "d": 885544
+  },
+  {
+    "t": "Yesterday",
+    "a": "The Beatles",
+    "y": 1965,
+    "d": 116348612
+  },
+  {
+    "t": "Good Vibrations",
+    "a": "The Beach Boys",
+    "y": 1966,
+    "d": 14176175
+  },
+  {
+    "t": "Paint It Black",
+    "a": "The Rolling Stones",
+    "y": 1966,
+    "d": 7818900
+  },
+  {
+    "t": "These Boots Are Made for Walkin'",
+    "a": "Nancy Sinatra",
+    "y": 1966,
+    "d": 71323824
+  },
+  {
+    "t": "A Whiter Shade of Pale",
+    "a": "Procol Harum",
+    "y": 1967,
+    "d": 109300764
+  },
+  {
+    "t": "Light My Fire",
+    "a": "The Doors",
+    "y": 1967,
+    "d": 3614129
+  },
+  {
+    "t": "Respect",
+    "a": "Aretha Franklin",
+    "y": 1967,
+    "d": 904732
+  },
+  {
+    "t": "What a Wonderful World",
+    "a": "Louis Armstrong",
+    "y": 1967,
+    "d": 906625
+  },
+  {
+    "t": "(Sittin' On) The Dock of the Bay",
+    "a": "Otis Redding",
+    "y": 1968,
+    "d": 495824392
+  },
+  {
+    "t": "Born to Be Wild",
+    "a": "Steppenwolf",
+    "y": 1968,
+    "d": 540202122
+  },
+  {
+    "t": "Hey Jude",
+    "a": "The Beatles",
+    "y": 1968,
+    "d": 126848613
+  },
+  {
+    "t": "Mrs. Robinson",
+    "a": "Simon & Garfunkel",
+    "y": 1968,
+    "d": 16148946
+  },
+  {
+    "t": "Fortunate Son",
+    "a": "Creedence Clearwater Revival",
+    "y": 1969,
+    "d": 883648
+  },
+  {
+    "t": "Here Comes the Sun",
+    "a": "The Beatles",
+    "y": 1969,
+    "d": 116348464
+  },
+  {
+    "t": "My Way",
+    "a": "Frank Sinatra",
+    "y": 1969,
+    "d": 70835066
+  },
+  {
+    "t": "Space Oddity",
+    "a": "David Bowie",
+    "y": 1969,
+    "d": 107465566
+  },
+  {
+    "t": "Suspicious Minds",
+    "a": "Elvis Presley",
+    "y": 1969,
+    "d": 1055776
+  },
+  {
+    "t": "Sweet Caroline",
+    "a": "Neil Diamond",
+    "y": 1969,
+    "d": 145434430
+  },
+  {
+    "t": "Bridge over Troubled Water",
+    "a": "Simon & Garfunkel",
+    "y": 1970,
+    "d": 13174764
+  },
+  {
+    "t": "Let It Be",
+    "a": "The Beatles",
+    "y": 1970,
+    "d": 116348656
+  },
+  {
+    "t": "Paranoid",
+    "a": "Black Sabbath",
+    "y": 1970,
+    "d": 625169
+  },
+  {
+    "t": "Your Song",
+    "a": "Elton John",
+    "y": 1970,
+    "d": 880181
+  },
+  {
+    "t": "Ain't No Sunshine",
+    "a": "Bill Withers",
+    "y": 1971,
+    "d": 2312047
+  },
+  {
+    "t": "Imagine",
+    "a": "John Lennon",
+    "y": 1971,
+    "d": 1056714232
+  },
+  {
+    "t": "Stairway to Heaven",
+    "a": "Led Zeppelin",
+    "y": 1971,
+    "d": 88003859
+  },
+  {
+    "t": "Take Me Home, Country Roads",
+    "a": "John Denver",
+    "y": 1971,
+    "d": 769749602
+  },
+  {
+    "t": "Lean on Me",
+    "a": "Bill Withers",
+    "y": 1972,
+    "d": 863911
+  },
+  {
+    "t": "Rocket Man",
+    "a": "Elton John",
+    "y": 1972,
+    "d": 757992742
+  },
+  {
+    "t": "Smoke on the Water",
+    "a": "Deep Purple",
+    "y": 1972,
+    "d": 60840057
+  },
+  {
+    "t": "Superstition",
+    "a": "Stevie Wonder",
+    "y": 1972,
+    "d": 596034702
+  },
+  {
+    "t": "Dream On",
+    "a": "Aerosmith",
+    "y": 1973,
+    "d": 2431707315
+  },
+  {
+    "t": "Jolene",
+    "a": "Dolly Parton",
+    "y": 1973,
+    "d": 114422238
+  },
+  {
+    "t": "Killing Me Softly with His Song",
+    "a": "Roberta Flack",
+    "y": 1973,
+    "d": 14615242
+  },
+  {
+    "t": "Piano Man",
+    "a": "Billy Joel",
+    "y": 1973,
+    "d": 14333215
+  },
+  {
+    "t": "Kung Fu Fighting",
+    "a": "Carl Douglas",
+    "y": 1974,
+    "d": 3803084342
+  },
+  {
+    "t": "Sweet Home Alabama",
+    "a": "Lynyrd Skynyrd",
+    "y": 1974,
+    "d": 24949681
+  },
+  {
+    "t": "Waterloo",
+    "a": "ABBA",
+    "y": 1974,
+    "d": 76376889
+  },
+  {
+    "t": "Bohemian Rhapsody",
+    "a": "Queen",
+    "y": 1975,
+    "d": 4091937401
+  },
+  {
+    "t": "Mamma Mia",
+    "a": "ABBA",
+    "y": 1975,
+    "d": 884030
+  },
+  {
+    "t": "Wish You Were Here",
+    "a": "Pink Floyd",
+    "y": 1975,
+    "d": 116914042
+  },
+  {
+    "t": "Daddy Cool",
+    "a": "Boney M.",
+    "y": 1976,
+    "d": 364951
+  },
+  {
+    "t": "Dancing Queen",
+    "a": "ABBA",
+    "y": 1976,
+    "d": 884025
+  },
+  {
+    "t": "Don't Go Breaking My Heart",
+    "a": "Elton John & Kiki Dee",
+    "y": 1976,
+    "d": 1162676
+  },
+  {
+    "t": "Dreams",
+    "a": "Fleetwood Mac",
+    "y": 1977,
+    "d": 664450
+  },
+  {
+    "t": "Heroes",
+    "a": "David Bowie",
+    "y": 1977,
+    "d": 461043312
+  },
+  {
+    "t": "Mr. Blue Sky",
+    "a": "Electric Light Orchestra",
+    "y": 1977,
+    "d": 112662184
+  },
+  {
+    "t": "Stayin' Alive",
+    "a": "Bee Gees",
+    "y": 1977,
+    "d": 139138743
+  },
+  {
+    "t": "We Will Rock You",
+    "a": "Queen",
+    "y": 1977,
+    "d": 4092312801
+  },
+  {
+    "t": "Don't Stop Me Now",
+    "a": "Queen",
+    "y": 1978,
+    "d": 4092329741
+  },
+  {
+    "t": "I Will Survive",
+    "a": "Gloria Gaynor",
+    "y": 1978,
+    "d": 725636482
+  },
+  {
+    "t": "September",
+    "a": "Earth, Wind & Fire",
+    "y": 1978,
+    "d": 487484142
+  },
+  {
+    "t": "Sultans of Swing",
+    "a": "Dire Straits",
+    "y": 1978,
+    "d": 2263033
+  },
+  {
+    "t": "Y.M.C.A.",
+    "a": "Village People",
+    "y": 1978,
+    "d": 3809086042
+  },
+  {
+    "t": "Another Brick in the Wall, Pt. 2",
+    "a": "Pink Floyd",
+    "y": 1979,
+    "d": 116914094
+  },
+  {
+    "t": "Highway to Hell",
+    "a": "AC/DC",
+    "y": 1979,
+    "d": 92719900
+  },
+  {
+    "t": "Rapper's Delight",
+    "a": "The Sugarhill Gang",
+    "y": 1979,
+    "d": 3806126752
+  },
+  {
+    "t": "Video Killed the Radio Star",
+    "a": "The Buggles",
+    "y": 1979,
+    "d": 2509817
+  },
+  {
+    "t": "Another One Bites the Dust",
+    "a": "Queen",
+    "y": 1980,
+    "d": 4092324041
+  },
+  {
+    "t": "Back in Black",
+    "a": "AC/DC",
+    "y": 1980,
+    "d": 92720046
+  },
+  {
+    "t": "The Winner Takes It All",
+    "a": "ABBA",
+    "y": 1980,
+    "d": 884035
+  },
+  {
+    "t": "Upside Down",
+    "a": "Diana Ross",
+    "y": 1980,
+    "d": 4677572
+  },
+  {
+    "t": "Don't Stop Believin'",
+    "a": "Journey",
+    "y": 1981,
+    "d": 625643
+  },
+  {
+    "t": "In the Air Tonight",
+    "a": "Phil Collins",
+    "y": 1981,
+    "d": 535033782
+  },
+  {
+    "t": "Under Pressure",
+    "a": "Queen & David Bowie",
+    "y": 1981,
+    "d": 4091932171
+  },
+  {
+    "t": "Africa",
+    "a": "Toto",
+    "y": 1982,
+    "d": 1079668
+  },
+  {
+    "t": "Billie Jean",
+    "a": "Michael Jackson",
+    "y": 1982,
+    "d": 4603408
+  },
+  {
+    "t": "Come On Eileen",
+    "a": "Dexys Midnight Runners",
+    "y": 1982,
+    "d": 106344460
+  },
+  {
+    "t": "Eye of the Tiger",
+    "a": "Survivor",
+    "y": 1982,
+    "d": 576431
+  },
+  {
+    "t": "Thriller",
+    "a": "Michael Jackson",
+    "y": 1982,
+    "d": 555639
+  },
+  {
+    "t": "99 Luftballons",
+    "a": "Nena",
+    "y": 1983,
+    "d": 3786206112
+  },
+  {
+    "t": "Every Breath You Take",
+    "a": "The Police",
+    "y": 1983,
+    "d": 2525864
+  },
+  {
+    "t": "Girls Just Want to Have Fun",
+    "a": "Cyndi Lauper",
+    "y": 1983,
+    "d": 72194071
+  },
+  {
+    "t": "Sweet Dreams (Are Made of This)",
+    "a": "Eurythmics",
+    "y": 1983,
+    "d": 2167022
+  },
+  {
+    "t": "Total Eclipse of the Heart",
+    "a": "Bonnie Tyler",
+    "y": 1983,
+    "d": 532349
+  },
+  {
+    "t": "Born in the U.S.A.",
+    "a": "Bruce Springsteen",
+    "y": 1984,
+    "d": 15586213
+  },
+  {
+    "t": "I Want to Break Free",
+    "a": "Queen",
+    "y": 1984,
+    "d": 4092335521
+  },
+  {
+    "t": "Like a Virgin",
+    "a": "Madonna",
+    "y": 1984,
+    "d": 678336
+  },
+  {
+    "t": "Purple Rain",
+    "a": "Prince",
+    "y": 1984,
+    "d": 2806039702
+  },
+  {
+    "t": "Wake Me Up Before You Go-Go",
+    "a": "Wham!",
+    "y": 1984,
+    "d": 15194531
+  },
+  {
+    "t": "Everybody Wants to Rule the World",
+    "a": "Tears for Fears",
+    "y": 1985,
+    "d": 2234314
+  },
+  {
+    "t": "Rock Me Amadeus",
+    "a": "Falco",
+    "y": 1985,
+    "d": 542016
+  },
+  {
+    "t": "Take On Me",
+    "a": "a-ha",
+    "y": 1985,
+    "d": 664107
+  },
+  {
+    "t": "We Are the World",
+    "a": "USA for Africa",
+    "y": 1985,
+    "d": 11118881
+  },
+  {
+    "t": "Take My Breath Away",
+    "a": "Berlin",
+    "y": 1986,
+    "d": 1967665
+  },
+  {
+    "t": "The Final Countdown",
+    "a": "Europe",
+    "y": 1986,
+    "d": 858371
+  },
+  {
+    "t": "Walk Like an Egyptian",
+    "a": "The Bangles",
+    "y": 1986,
+    "d": 1056919
+  },
+  {
+    "t": "I Wanna Dance with Somebody",
+    "a": "Whitney Houston",
+    "y": 1987,
+    "d": 3410784901
+  },
+  {
+    "t": "Never Gonna Give You Up",
+    "a": "Rick Astley",
+    "y": 1987,
+    "d": 14408104
+  },
+  {
+    "t": "Sweet Child o' Mine",
+    "a": "Guns N' Roses",
+    "y": 1987,
+    "d": 518458172
+  },
+  {
+    "t": "With or Without You",
+    "a": "U2",
+    "y": 1987,
+    "d": 347363311
+  },
+  {
+    "t": "Don't Worry, Be Happy",
+    "a": "Bobby McFerrin",
+    "y": 1988,
+    "d": 3127387
+  },
+  {
+    "t": "Fast Car",
+    "a": "Tracy Chapman",
+    "y": 1988,
+    "d": 2271563
+  },
+  {
+    "t": "Where Is My Mind?",
+    "a": "Pixies",
+    "y": 1988,
+    "d": 936899
+  },
+  {
+    "t": "Like a Prayer",
+    "a": "Madonna",
+    "y": 1989,
+    "d": 664507
+  },
+  {
+    "t": "Looking for Freedom",
+    "a": "David Hasselhoff",
+    "y": 1989,
+    "d": 3783367602
+  },
+  {
+    "t": "Pump Up the Jam",
+    "a": "Technotronic",
+    "y": 1989,
+    "d": 2961498
+  },
+  {
+    "t": "We Didn't Start the Fire",
+    "a": "Billy Joel",
+    "y": 1989,
+    "d": 626123
+  },
+  {
+    "t": "Enjoy the Silence",
+    "a": "Depeche Mode",
+    "y": 1990,
+    "d": 68515055
+  },
+  {
+    "t": "Ice Ice Baby",
+    "a": "Vanilla Ice",
+    "y": 1990,
+    "d": 2397026
+  },
+  {
+    "t": "Nothing Compares 2 U",
+    "a": "Sinéad O'Connor",
+    "y": 1990,
+    "d": 1787569267
+  },
+  {
+    "t": "Thunderstruck",
+    "a": "AC/DC",
+    "y": 1990,
+    "d": 92720102
+  },
+  {
+    "t": "Enter Sandman",
+    "a": "Metallica",
+    "y": 1991,
+    "d": 1483825212
+  },
+  {
+    "t": "Losing My Religion",
+    "a": "R.E.M.",
+    "y": 1991,
+    "d": 136334560
+  },
+  {
+    "t": "Wind of Change",
+    "a": "Scorpions",
+    "y": 1991,
+    "d": 927900
+  },
+  {
+    "t": "Creep",
+    "a": "Radiohead",
+    "y": 1992,
+    "d": 138547415
+  },
+  {
+    "t": "Friday I'm in Love",
+    "a": "The Cure",
+    "y": 1992,
+    "d": 1123014
+  },
+  {
+    "t": "I Will Always Love You",
+    "a": "Whitney Houston",
+    "y": 1992,
+    "d": 7675403
+  },
+  {
+    "t": "Rhythm Is a Dancer",
+    "a": "Snap!",
+    "y": 1992,
+    "d": 3785942552
+  },
+  {
+    "t": "All That She Wants",
+    "a": "Ace of Base",
+    "y": 1993,
+    "d": 94676692
+  },
+  {
+    "t": "What Is Love",
+    "a": "Haddaway",
+    "y": 1993,
+    "d": 3786149242
+  },
+  {
+    "t": "What's Up?",
+    "a": "4 Non Blondes",
+    "y": 1993,
+    "d": 2184743
+  },
+  {
+    "t": "All I Want for Christmas Is You",
+    "a": "Mariah Carey",
+    "y": 1994,
+    "d": 62710442
+  },
+  {
+    "t": "Basket Case",
+    "a": "Green Day",
+    "y": 1994,
+    "d": 678044
+  },
+  {
+    "t": "Cotton Eye Joe",
+    "a": "Rednex",
+    "y": 1994,
+    "d": 419139102
+  },
+  {
+    "t": "Zombie",
+    "a": "The Cranberries",
+    "y": 1994,
+    "d": 952788
+  },
+  {
+    "t": "Gangsta's Paradise",
+    "a": "Coolio",
+    "y": 1995,
+    "d": 1584416372
+  },
+  {
+    "t": "Macarena",
+    "a": "Los del Río",
+    "y": 1995,
+    "d": 990761
+  },
+  {
+    "t": "Wonderwall",
+    "a": "Oasis",
+    "y": 1995,
+    "d": 985745702
+  },
+  {
+    "t": "Don't Speak",
+    "a": "No Doubt",
+    "y": 1996,
+    "d": 24246391
+  },
+  {
+    "t": "Killing Me Softly",
+    "a": "Fugees",
+    "y": 1996,
+    "d": 1285010252
+  },
+  {
+    "t": "Wannabe",
+    "a": "Spice Girls",
+    "y": 1996,
+    "d": 3133738
+  },
+  {
+    "t": "Barbie Girl",
+    "a": "Aqua",
+    "y": 1997,
+    "d": 1115044
+  },
+  {
+    "t": "Bitter Sweet Symphony",
+    "a": "The Verve",
+    "y": 1997,
+    "d": 432946922
+  },
+  {
+    "t": "Song 2",
+    "a": "Blur",
+    "y": 1997,
+    "d": 3102130
+  },
+  {
+    "t": "...Baby One More Time",
+    "a": "Britney Spears",
+    "y": 1998,
+    "d": 540175
+  },
+  {
+    "t": "Believe",
+    "a": "Cher",
+    "y": 1998,
+    "d": 786717
+  },
+  {
+    "t": "Blue (Da Ba Dee)",
+    "a": "Eiffel 65",
+    "y": 1998,
+    "d": 89629797
+  },
+  {
+    "t": "Californication",
+    "a": "Red Hot Chili Peppers",
+    "y": 1999,
+    "d": 725274
+  },
+  {
+    "t": "I Want It That Way",
+    "a": "Backstreet Boys",
+    "y": 1999,
+    "d": 13141170
+  },
+  {
+    "t": "Livin' la Vida Loca",
+    "a": "Ricky Martin",
+    "y": 1999,
+    "d": 13704591
+  },
+  {
+    "t": "Mambo No. 5",
+    "a": "Lou Bega",
+    "y": 1999,
+    "d": 434625962
+  },
+  {
+    "t": "In the End",
+    "a": "Linkin Park",
+    "y": 2000,
+    "d": 676183
+  },
+  {
+    "t": "It's My Life",
+    "a": "Bon Jovi",
+    "y": 2000,
+    "d": 577487252
+  },
+  {
+    "t": "Oops!... I Did It Again",
+    "a": "Britney Spears",
+    "y": 2000,
+    "d": 13142617
+  },
+  {
+    "t": "The Real Slim Shady",
+    "a": "Eminem",
+    "y": 2000,
+    "d": 1109737
+  },
+  {
+    "t": "Yellow",
+    "a": "Coldplay",
+    "y": 2000,
+    "d": 3128096
+  },
+  {
+    "t": "Can't Get You Out of My Head",
+    "a": "Kylie Minogue",
+    "y": 2001,
+    "d": 3098100
+  },
+  {
+    "t": "Clint Eastwood",
+    "a": "Gorillaz",
+    "y": 2001,
+    "d": 3100444
+  },
+  {
+    "t": "Whenever, Wherever",
+    "a": "Shakira",
+    "y": 2001,
+    "d": 15211178
+  },
+  {
+    "t": "Clocks",
+    "a": "Coldplay",
+    "y": 2002,
+    "d": 3098841
+  },
+  {
+    "t": "Complicated",
+    "a": "Avril Lavigne",
+    "y": 2002,
+    "d": 15587465
+  },
+  {
+    "t": "Lose Yourself",
+    "a": "Eminem",
+    "y": 2002,
+    "d": 1109731
+  },
+  {
+    "t": "Crazy in Love",
+    "a": "Beyoncé",
+    "y": 2003,
+    "d": 609244
+  },
+  {
+    "t": "Mr. Brightside",
+    "a": "The Killers",
+    "y": 2003,
+    "d": 953097
+  },
+  {
+    "t": "Seven Nation Army",
+    "a": "The White Stripes",
+    "y": 2003,
+    "d": 1153182282
+  },
+  {
+    "t": "Dragostea Din Tei",
+    "a": "O-Zone",
+    "y": 2004,
+    "d": 1411240392
+  },
+  {
+    "t": "Toxic",
+    "a": "Britney Spears",
+    "y": 2004,
+    "d": 15391618
+  },
+  {
+    "t": "Yeah!",
+    "a": "Usher",
+    "y": 2004,
+    "d": 13783449
+  },
+  {
+    "t": "Fix You",
+    "a": "Coldplay",
+    "y": 2005,
+    "d": 3106505
+  },
+  {
+    "t": "Hips Don't Lie",
+    "a": "Shakira",
+    "y": 2005,
+    "d": 3663852612
+  },
+  {
+    "t": "Hung Up",
+    "a": "Madonna",
+    "y": 2005,
+    "d": 679217
+  },
+  {
+    "t": "Crazy",
+    "a": "Gnarls Barkley",
+    "y": 2006,
+    "d": 2794160
+  },
+  {
+    "t": "Irreplaceable",
+    "a": "Beyoncé",
+    "y": 2006,
+    "d": 13131048
+  },
+  {
+    "t": "Rehab",
+    "a": "Amy Winehouse",
+    "y": 2006,
+    "d": 2176852
+  },
+  {
+    "t": "Apologize",
+    "a": "Timbaland & OneRepublic",
+    "y": 2007,
+    "d": 646330622
+  },
+  {
+    "t": "Stronger",
+    "a": "Kanye West",
+    "y": 2007,
+    "d": 1178682
+  },
+  {
+    "t": "Umbrella",
+    "a": "Rihanna",
+    "y": 2007,
+    "d": 925106
+  },
+  {
+    "t": "Poker Face",
+    "a": "Lady Gaga",
+    "y": 2008,
+    "d": 2603558
+  },
+  {
+    "t": "Single Ladies",
+    "a": "Beyoncé",
+    "y": 2008,
+    "d": 2485118
+  },
+  {
+    "t": "Viva la Vida",
+    "a": "Coldplay",
+    "y": 2008,
+    "d": 3160070
+  },
+  {
+    "t": "Bad Romance",
+    "a": "Lady Gaga",
+    "y": 2009,
+    "d": 4601933
+  },
+  {
+    "t": "Empire State of Mind",
+    "a": "Jay-Z & Alicia Keys",
+    "y": 2009,
+    "d": 90533119
+  },
+  {
+    "t": "I Gotta Feeling",
+    "a": "Black Eyed Peas",
+    "y": 2009,
+    "d": 4619466
+  },
+  {
+    "t": "Rolling in the Deep",
+    "a": "Adele",
+    "y": 2010,
+    "d": 8086126
+  },
+  {
+    "t": "Waka Waka",
+    "a": "Shakira",
+    "y": 2010,
+    "d": 68473089
+  },
+  {
+    "t": "Levels",
+    "a": "Avicii",
+    "y": 2011,
+    "d": 26614701
+  },
+  {
+    "t": "Somebody That I Used to Know",
+    "a": "Gotye",
+    "y": 2011,
+    "d": 14993990
+  },
+  {
+    "t": "We Found Love",
+    "a": "Rihanna",
+    "y": 2011,
+    "d": 14525574
+  },
+  {
+    "t": "Call Me Maybe",
+    "a": "Carly Rae Jepsen",
+    "y": 2012,
+    "d": 17826508
+  },
+  {
+    "t": "Diamonds",
+    "a": "Rihanna",
+    "y": 2012,
+    "d": 60978718
+  },
+  {
+    "t": "Gangnam Style",
+    "a": "PSY",
+    "y": 2012,
+    "d": 60726278
+  },
+  {
+    "t": "Get Lucky",
+    "a": "Daft Punk",
+    "y": 2013,
+    "d": 66609426
+  },
+  {
+    "t": "Happy",
+    "a": "Pharrell Williams",
+    "y": 2013,
+    "d": 394338442
+  },
+  {
+    "t": "Royals",
+    "a": "Lorde",
+    "y": 2013,
+    "d": 70403437
+  },
+  {
+    "t": "Wake Me Up",
+    "a": "Avicii",
+    "y": 2013,
+    "d": 70266756
+  },
+  {
+    "t": "Atemlos durch die Nacht",
+    "a": "Helene Fischer",
+    "y": 2014,
+    "d": 72761680
+  },
+  {
+    "t": "Chandelier",
+    "a": "Sia",
+    "y": 2014,
+    "d": 79587580
+  },
+  {
+    "t": "Shake It Off",
+    "a": "Taylor Swift",
+    "y": 2014,
+    "d": 89077555
+  },
+  {
+    "t": "Uptown Funk",
+    "a": "Mark Ronson & Bruno Mars",
+    "y": 2014,
+    "d": 92734438
+  },
+  {
+    "t": "Hello",
+    "a": "Adele",
+    "y": 2015,
+    "d": 138545995
+  },
+  {
+    "t": "Lean On",
+    "a": "Major Lazer & DJ Snake",
+    "y": 2015,
+    "d": 569166532
+  },
+  {
+    "t": "See You Again",
+    "a": "Wiz Khalifa & Charlie Puth",
+    "y": 2015,
+    "d": 95813354
+  },
+  {
+    "t": "Cheap Thrills",
+    "a": "Sia",
+    "y": 2016,
+    "d": 115671688
+  },
+  {
+    "t": "Starboy",
+    "a": "The Weeknd",
+    "y": 2016,
+    "d": 136889400
+  },
+  {
+    "t": "Believer",
+    "a": "Imagine Dragons",
+    "y": 2017,
+    "d": 528330441
+  },
+  {
+    "t": "Despacito",
+    "a": "Luis Fonsi & Daddy Yankee",
+    "y": 2017,
+    "d": 623698142
+  },
+  {
+    "t": "Shape of You",
+    "a": "Ed Sheeran",
+    "y": 2017,
+    "d": 142986204
+  },
+  {
+    "t": "God's Plan",
+    "a": "Drake",
+    "y": 2018,
+    "d": 533609232
+  },
+  {
+    "t": "One Kiss",
+    "a": "Calvin Harris & Dua Lipa",
+    "y": 2018,
+    "d": 482990352
+  },
+  {
+    "t": "Shallow",
+    "a": "Lady Gaga & Bradley Cooper",
+    "y": 2018,
+    "d": 561856742
+  },
+  {
+    "t": "Bad Guy",
+    "a": "Billie Eilish",
+    "y": 2019,
+    "d": 655095912
+  },
+  {
+    "t": "Blinding Lights",
+    "a": "The Weeknd",
+    "y": 2019,
+    "d": 908604612
+  },
+  {
+    "t": "Dance Monkey",
+    "a": "Tones and I",
+    "y": 2019,
+    "d": 739870792
+  },
+  {
+    "t": "Old Town Road",
+    "a": "Lil Nas X",
+    "y": 2019,
+    "d": 699056262
+  },
+  {
+    "t": "Jerusalema",
+    "a": "Master KG",
+    "y": 2020,
+    "d": 1015793062
+  },
+  {
+    "t": "Levitating",
+    "a": "Dua Lipa",
+    "y": 2020,
+    "d": 1124841682
+  },
+  {
+    "t": "Save Your Tears",
+    "a": "The Weeknd",
+    "y": 2020,
+    "d": 908604632
+  },
+  {
+    "t": "Watermelon Sugar",
+    "a": "Harry Styles",
+    "y": 2020,
+    "d": 830336922
+  },
+  {
+    "t": "Drivers License",
+    "a": "Olivia Rodrigo",
+    "y": 2021,
+    "d": 1378342592
+  },
+  {
+    "t": "Easy on Me",
+    "a": "Adele",
+    "y": 2021,
+    "d": 1522223672
+  },
+  {
+    "t": "Heat Waves",
+    "a": "Glass Animals",
+    "y": 2021,
+    "d": 1040154662
+  },
+  {
+    "t": "Stay",
+    "a": "The Kid LAROI & Justin Bieber",
+    "y": 2021,
+    "d": 1425844092
+  },
+  {
+    "t": "Anti-Hero",
+    "a": "Taylor Swift",
+    "y": 2022,
+    "d": 1976903157
+  },
+  {
+    "t": "Calm Down",
+    "a": "Rema & Selena Gomez",
+    "y": 2022,
+    "d": 1873297197
+  },
+  {
+    "t": "Unholy",
+    "a": "Sam Smith & Kim Petras",
+    "y": 2022,
+    "d": 1905751117
+  },
+  {
+    "t": "Cruel Summer",
+    "a": "Taylor Swift",
+    "y": 2023,
+    "d": 737967292
+  },
+  {
+    "t": "Flowers",
+    "a": "Miley Cyrus",
+    "y": 2023,
+    "d": 2105158337
+  },
+  {
+    "t": "Komet",
+    "a": "Udo Lindenberg & Apache 207",
+    "y": 2023,
+    "d": 2101670297
+  },
+  {
+    "t": "Paint the Town Red",
+    "a": "Doja Cat",
+    "y": 2023,
+    "d": 2387373015
+  },
+  {
+    "t": "Vampire",
+    "a": "Olivia Rodrigo",
+    "y": 2023,
+    "d": 2440763155
+  },
+  {
+    "t": "A Bar Song (Tipsy)",
+    "a": "Shaboozey",
+    "y": 2024,
+    "d": 2729273551
+  },
+  {
+    "t": "APT.",
+    "a": "ROSÉ & Bruno Mars",
+    "y": 2024,
+    "d": 3050380851
+  },
+  {
+    "t": "Beautiful Things",
+    "a": "Benson Boone",
+    "y": 2024,
+    "d": 2704682202
+  },
+  {
+    "t": "Birds of a Feather",
+    "a": "Billie Eilish",
+    "y": 2024,
+    "d": 2801558052
+  },
+  {
+    "t": "Die With a Smile",
+    "a": "Lady Gaga & Bruno Mars",
+    "y": 2024,
+    "d": 2947516331
+  },
+  {
+    "t": "Espresso",
+    "a": "Sabrina Carpenter",
+    "y": 2024,
+    "d": 2743578151
+  },
+  {
+    "t": "Good Luck, Babe!",
+    "a": "Chappell Roan",
+    "y": 2024,
+    "d": 2728070371
+  },
+  {
+    "t": "Not Like Us",
+    "a": "Kendrick Lamar",
+    "y": 2024,
+    "d": 2783963122
+  },
+  {
+    "t": "Abracadabra",
+    "a": "Lady Gaga",
+    "y": 2025,
+    "d": 3214169391
+  },
+  {
+    "t": "Golden",
+    "a": "HUNTR/X",
+    "y": 2025,
+    "d": 3412534581
+  },
+  {
+    "t": "Luther",
+    "a": "Kendrick Lamar & SZA",
+    "y": 2025,
+    "d": 3106586641
+  },
+  {
+    "t": "Manchild",
+    "a": "Sabrina Carpenter",
+    "y": 2025,
+    "d": 3400077541
+  },
+  {
+    "t": "Messy",
+    "a": "Lola Young",
+    "y": 2025,
+    "d": 2815968782
+  },
+  {
+    "t": "Sapphire",
+    "a": "Ed Sheeran",
+    "y": 2025,
+    "d": 3395410481
+  },
+  {
+    "t": "Sports Car",
+    "a": "Tate McRae",
+    "y": 2025,
+    "d": 3196460531
+  },
+  {
+    "t": "The Fate of Ophelia",
+    "a": "Taylor Swift",
+    "y": 2025,
+    "d": 3579685431
+  },
+  {
+    "t": "Wackelkontakt",
+    "a": "Oimara",
+    "y": 2025,
+    "d": 3200185401
+  },
+  {
+    "t": "Aperture",
+    "a": "Harry Styles",
+    "y": 2026,
+    "d": 3791401032
+  },
+  {
+    "t": "Choosin' Texas",
+    "a": "Ella Langley",
+    "y": 2026,
+    "d": 3602074142
+  },
+  {
+    "t": "Dracula",
+    "a": "Tame Impala",
+    "y": 2026,
+    "d": 3567385391
+  },
+  {
+    "t": "I Just Might",
+    "a": "Bruno Mars",
+    "y": 2026,
+    "d": 3763842212
+  },
+  {
+    "t": "Stateside",
+    "a": "PinkPantheress",
+    "y": 2026,
+    "d": 3344984971
+  },
+  {
+    "t": "Where Is My Husband!",
+    "a": "RAYE",
+    "y": 2026,
+    "d": 3548216281
+  }
+]

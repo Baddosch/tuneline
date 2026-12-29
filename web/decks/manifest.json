@@ -1,0 +1,74 @@
+[
+  {
+    "id": "deck_alltime",
+    "file": "decks/deck_alltime.json",
+    "name": "All-Time Kult-Hits",
+    "subtitle": "300 legendäre Songs von 1939 bis 2026",
+    "accentHex": "#FF4D6D",
+    "badgeIcon": "star"
+  },
+  {
+    "id": "deck_hitster_classic_de",
+    "file": "decks/deck_hitster_classic_de.json",
+    "name": "Hitster Classic (DE)",
+    "subtitle": "308 Kult-Klassiker der deutschen Classic-Edition",
+    "accentHex": "#F59E0B",
+    "badgeIcon": "classic"
+  },
+  {
+    "id": "deck_pop_1950",
+    "file": "decks/deck_pop_1950.json",
+    "name": "Pop-Hits 1950–Heute",
+    "subtitle": "300 große Pop-Hits aus acht Jahrzehnten (1950–2026)",
+    "accentHex": "#EC4899",
+    "badgeIcon": "pop"
+  },
+  {
+    "id": "deck_rock",
+    "file": "decks/deck_rock.json",
+    "name": "Rock, Punk & Metal",
+    "subtitle": "300 Gitarren-Hymnen aus 8 Jahrzehnten",
+    "accentHex": "#F97316",
+    "badgeIcon": "bolt"
+  },
+  {
+    "id": "deck_deutsch",
+    "file": "decks/deck_deutsch.json",
+    "name": "Deutsch-Pop, Schlager & NDW",
+    "subtitle": "300 deutschsprachige Klassiker & Hits",
+    "accentHex": "#0EA5E9",
+    "badgeIcon": "music"
+  },
+  {
+    "id": "deck_party",
+    "file": "decks/deck_party.json",
+    "name": "Party, Disco & Dancefloor",
+    "subtitle": "300 Tanz- & Club-Evergreens quer durch die Zeit",
+    "accentHex": "#8B5CF6",
+    "badgeIcon": "disc"
+  },
+  {
+    "id": "deck_pop_party_2000s",
+    "file": "decks/deck_pop_party_2000s.json",
+    "name": "Pop Party Hits 2000er",
+    "subtitle": "280 Pop- & Party-Hits von 2000 bis heute",
+    "accentHex": "#D946EF",
+    "badgeIcon": "party2000"
+  },
+  {
+    "id": "deck_party_pop_1990_2020",
+    "file": "decks/deck_party_pop_1990_2020.json",
+    "name": "Party Pop Hits 1990–2020",
+    "subtitle": "280 Party-Pop & Dancefloor-Knaller aus drei Jahrzehnten",
+    "accentHex": "#14B8A6",
+    "badgeIcon": "party90"
+  },
+  {
+    "id": "deck_alt_rock_metal",
+    "file": "decks/deck_alt_rock_metal.json",
+    "name": "Alternative Rock & Metal",
+    "subtitle": "280 reine Alternative-Rock- & Metal-Hymnen (ohne Punk)",
+    "accentHex": "#EF4444",
+    "badgeIcon": "metal"
+  }
+]

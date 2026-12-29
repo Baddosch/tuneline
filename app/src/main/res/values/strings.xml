@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">TuneLine</string>
+    <string name="nav_stage">Bühne</string>
+    <string name="nav_play">Mitspielen</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_settings">Regeln</string>
+    <string name="server_online">Webserver aktiv</string>
+    <string name="server_offline">Webserver pausiert</string>
+    <string name="server_start">Server starten</string>
+    <string name="server_stop">Server stoppen</string>
+    <string name="scan_qr_hint">QR-Code im selben WLAN scannen &amp; direkt im Browser mitspielen</string>
+    <string name="open_web_ui">Im Browser mitspielen</string>
+    <string name="copy_url">Link kopieren</string>
+    <string name="url_copied">Link in die Zwischenablage kopiert</string>
+    <string name="start_game">Spiel starten</string>
+    <string name="new_round">Neue Runde</string>
+    <string name="next_turn">Nächster Zug</string>
+    <string name="play_snippet">Ausschnitt abspielen</string>
+    <string name="pause_snippet">Pause</string>
+    <string name="replay_snippet">Nochmal abspielen</string>
+    <string name="skip_song">Anderen Song ziehen</string>
+    <string name="title_guessed">Titel gewusst (+1)</string>
+    <string name="artist_guessed">Interpret gewusst (+1)</string>
+    <string name="yt_import_title">Playlist importieren</string>
+    <string name="yt_import_hint">Spotify, YouTube Music, Deezer, Apple Music oder CSV/Text importieren</string>
+    <string name="yt_import_button">Playlist importieren</string>
+    <string name="hero_banner_desc">Bunte TuneLine Musikkarten-Illustration</string>
+    <string name="qr_code_desc">QR-Code zum Beitreten über den Browser</string>
+</resources>

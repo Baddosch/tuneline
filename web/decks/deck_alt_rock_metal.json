@@ -1,0 +1,1682 @@
+[
+  {
+    "t": "Paranoid",
+    "a": "Black Sabbath",
+    "y": 1970,
+    "d": 625169
+  },
+  {
+    "t": "Iron Man",
+    "a": "Black Sabbath",
+    "y": 1970,
+    "d": 3788156072
+  },
+  {
+    "t": "War Pigs",
+    "a": "Black Sabbath",
+    "y": 1970,
+    "d": 3788156042
+  },
+  {
+    "t": "Children of the Grave",
+    "a": "Black Sabbath",
+    "y": 1971,
+    "d": 3783164482
+  },
+  {
+    "t": "Sabbath Bloody Sabbath",
+    "a": "Black Sabbath",
+    "y": 1973,
+    "d": 3783100792
+  },
+  {
+    "t": "Stargazer",
+    "a": "Rainbow",
+    "y": 1976,
+    "d": 1161568
+  },
+  {
+    "t": "Breaking the Law",
+    "a": "Judas Priest",
+    "y": 1980,
+    "d": 557625
+  },
+  {
+    "t": "Living After Midnight",
+    "a": "Judas Priest",
+    "y": 1980,
+    "d": 557641
+  },
+  {
+    "t": "Crazy Train",
+    "a": "Ozzy Osbourne",
+    "y": 1980,
+    "d": 83919189
+  },
+  {
+    "t": "Mr. Crowley",
+    "a": "Ozzy Osbourne",
+    "y": 1980,
+    "d": 83919191
+  },
+  {
+    "t": "Ace of Spades",
+    "a": "Motörhead",
+    "y": 1980,
+    "d": 3803071362
+  },
+  {
+    "t": "Heaven and Hell",
+    "a": "Black Sabbath",
+    "y": 1980,
+    "d": 3783164742
+  },
+  {
+    "t": "The Number of the Beast",
+    "a": "Iron Maiden",
+    "y": 1982,
+    "d": 585704632
+  },
+  {
+    "t": "Run to the Hills",
+    "a": "Iron Maiden",
+    "y": 1982,
+    "d": 3158433
+  },
+  {
+    "t": "Hallowed Be Thy Name",
+    "a": "Iron Maiden",
+    "y": 1982,
+    "d": 585704662
+  },
+  {
+    "t": "You've Got Another Thing Comin'",
+    "a": "Judas Priest",
+    "y": 1982,
+    "d": 870942
+  },
+  {
+    "t": "Holy Diver",
+    "a": "Dio",
+    "y": 1983,
+    "d": 1145260
+  },
+  {
+    "t": "Rainbow in the Dark",
+    "a": "Dio",
+    "y": 1983,
+    "d": 1122938
+  },
+  {
+    "t": "The Trooper",
+    "a": "Iron Maiden",
+    "y": 1983,
+    "d": 3155089
+  },
+  {
+    "t": "Seek & Destroy",
+    "a": "Metallica",
+    "y": 1983,
+    "d": 136332702
+  },
+  {
+    "t": "Bark at the Moon",
+    "a": "Ozzy Osbourne",
+    "y": 1983,
+    "d": 623616
+  },
+  {
+    "t": "Fade to Black",
+    "a": "Metallica",
+    "y": 1984,
+    "d": 136338506
+  },
+  {
+    "t": "For Whom the Bell Tolls",
+    "a": "Metallica",
+    "y": 1984,
+    "d": 136338504
+  },
+  {
+    "t": "Creeping Death",
+    "a": "Metallica",
+    "y": 1984,
+    "d": 136338512
+  },
+  {
+    "t": "2 Minutes to Midnight",
+    "a": "Iron Maiden",
+    "y": 1984,
+    "d": 585594602
+  },
+  {
+    "t": "Aces High",
+    "a": "Iron Maiden",
+    "y": 1984,
+    "d": 585594592
+  },
+  {
+    "t": "We're Not Gonna Take It",
+    "a": "Twisted Sister",
+    "y": 1984,
+    "d": 3803466302
+  },
+  {
+    "t": "Master of Puppets",
+    "a": "Metallica",
+    "y": 1986,
+    "d": 424565232
+  },
+  {
+    "t": "Raining Blood",
+    "a": "Slayer",
+    "y": 1986,
+    "d": 65690449
+  },
+  {
+    "t": "Angel of Death",
+    "a": "Slayer",
+    "y": 1986,
+    "d": 65690440
+  },
+  {
+    "t": "Peace Sells",
+    "a": "Megadeth",
+    "y": 1986,
+    "d": 12565751
+  },
+  {
+    "t": "Wasted Years",
+    "a": "Iron Maiden",
+    "y": 1986,
+    "d": 585864292
+  },
+  {
+    "t": "Caught in a Mosh",
+    "a": "Anthrax",
+    "y": 1987,
+    "d": 3212862171
+  },
+  {
+    "t": "I Want Out",
+    "a": "Helloween",
+    "y": 1988,
+    "d": 3803078882
+  },
+  {
+    "t": "One",
+    "a": "Metallica",
+    "y": 1988,
+    "d": 575867572
+  },
+  {
+    "t": "Where Is My Mind?",
+    "a": "Pixies",
+    "y": 1988,
+    "d": 936899
+  },
+  {
+    "t": "South of Heaven",
+    "a": "Slayer",
+    "y": 1988,
+    "d": 65724647
+  },
+  {
+    "t": "Epic",
+    "a": "Faith No More",
+    "y": 1989,
+    "d": 3590156
+  },
+  {
+    "t": "Here Comes Your Man",
+    "a": "Pixies",
+    "y": 1989,
+    "d": 945389
+  },
+  {
+    "t": "Debaser",
+    "a": "Pixies",
+    "y": 1989,
+    "d": 945378
+  },
+  {
+    "t": "Painkiller",
+    "a": "Judas Priest",
+    "y": 1990,
+    "d": 864761
+  },
+  {
+    "t": "Cowboys from Hell",
+    "a": "Pantera",
+    "y": 1990,
+    "d": 714397
+  },
+  {
+    "t": "Holy Wars... The Punishment Due",
+    "a": "Megadeth",
+    "y": 1990,
+    "d": 3121517
+  },
+  {
+    "t": "Hangar 18",
+    "a": "Megadeth",
+    "y": 1990,
+    "d": 3339545
+  },
+  {
+    "t": "Man in the Box",
+    "a": "Alice in Chains",
+    "y": 1990,
+    "d": 15523335
+  },
+  {
+    "t": "Been Caught Stealing",
+    "a": "Jane's Addiction",
+    "y": 1990,
+    "d": 3667041
+  },
+  {
+    "t": "Kool Thing",
+    "a": "Sonic Youth",
+    "y": 1990,
+    "d": 912072
+  },
+  {
+    "t": "Smells Like Teen Spirit",
+    "a": "Nirvana",
+    "y": 1991,
+    "d": 13791930
+  },
+  {
+    "t": "Come as You Are",
+    "a": "Nirvana",
+    "y": 1991,
+    "d": 13791932
+  },
+  {
+    "t": "Lithium",
+    "a": "Nirvana",
+    "y": 1991,
+    "d": 13791934
+  },
+  {
+    "t": "Enter Sandman",
+    "a": "Metallica",
+    "y": 1991,
+    "d": 1483825212
+  },
+  {
+    "t": "Nothing Else Matters",
+    "a": "Metallica",
+    "y": 1991,
+    "d": 1483825282
+  },
+  {
+    "t": "Sad but True",
+    "a": "Metallica",
+    "y": 1991,
+    "d": 1483825222
+  },
+  {
+    "t": "Alive",
+    "a": "Pearl Jam",
+    "y": 1991,
+    "d": 7675130
+  },
+  {
+    "t": "Even Flow",
+    "a": "Pearl Jam",
+    "y": 1991,
+    "d": 7675129
+  },
+  {
+    "t": "Jeremy",
+    "a": "Pearl Jam",
+    "y": 1991,
+    "d": 7675133
+  },
+  {
+    "t": "Under the Bridge",
+    "a": "Red Hot Chili Peppers",
+    "y": 1991,
+    "d": 785176
+  },
+  {
+    "t": "Give It Away",
+    "a": "Red Hot Chili Peppers",
+    "y": 1991,
+    "d": 725837
+  },
+  {
+    "t": "Losing My Religion",
+    "a": "R.E.M.",
+    "y": 1991,
+    "d": 136334560
+  },
+  {
+    "t": "No More Tears",
+    "a": "Ozzy Osbourne",
+    "y": 1991,
+    "d": 624314
+  },
+  {
+    "t": "Outshined",
+    "a": "Soundgarden",
+    "y": 1991,
+    "d": 7087581
+  },
+  {
+    "t": "Rusty Cage",
+    "a": "Soundgarden",
+    "y": 1991,
+    "d": 136340400
+  },
+  {
+    "t": "Walk",
+    "a": "Pantera",
+    "y": 1992,
+    "d": 662879
+  },
+  {
+    "t": "Killing in the Name",
+    "a": "Rage Against the Machine",
+    "y": 1992,
+    "d": 62082829
+  },
+  {
+    "t": "Fear of the Dark",
+    "a": "Iron Maiden",
+    "y": 1992,
+    "d": 585608872
+  },
+  {
+    "t": "Symphony of Destruction",
+    "a": "Megadeth",
+    "y": 1992,
+    "d": 3089034
+  },
+  {
+    "t": "Creep",
+    "a": "Radiohead",
+    "y": 1992,
+    "d": 138547415
+  },
+  {
+    "t": "Would?",
+    "a": "Alice in Chains",
+    "y": 1992,
+    "d": 833721
+  },
+  {
+    "t": "Rooster",
+    "a": "Alice in Chains",
+    "y": 1992,
+    "d": 15178364
+  },
+  {
+    "t": "Them Bones",
+    "a": "Alice in Chains",
+    "y": 1992,
+    "d": 15178296
+  },
+  {
+    "t": "Plush",
+    "a": "Stone Temple Pilots",
+    "y": 1992,
+    "d": 2794367
+  },
+  {
+    "t": "Pull Me Under",
+    "a": "Dream Theater",
+    "y": 1992,
+    "d": 2814112
+  },
+  {
+    "t": "Midlife Crisis",
+    "a": "Faith No More",
+    "y": 1992,
+    "d": 813788
+  },
+  {
+    "t": "Heart-Shaped Box",
+    "a": "Nirvana",
+    "y": 1993,
+    "d": 70466227
+  },
+  {
+    "t": "Today",
+    "a": "The Smashing Pumpkins",
+    "y": 1993,
+    "d": 7753492
+  },
+  {
+    "t": "Cherub Rock",
+    "a": "The Smashing Pumpkins",
+    "y": 1993,
+    "d": 14738292
+  },
+  {
+    "t": "Sober",
+    "a": "Tool",
+    "y": 1993,
+    "d": 722093132
+  },
+  {
+    "t": "Refuse/Resist",
+    "a": "Sepultura",
+    "y": 1993,
+    "d": 2851463
+  },
+  {
+    "t": "Black No. 1",
+    "a": "Type O Negative",
+    "y": 1993,
+    "d": 660609
+  },
+  {
+    "t": "Loser",
+    "a": "Beck",
+    "y": 1993,
+    "d": 422033092
+  },
+  {
+    "t": "Black Hole Sun",
+    "a": "Soundgarden",
+    "y": 1994,
+    "d": 78631539
+  },
+  {
+    "t": "Spoonman",
+    "a": "Soundgarden",
+    "y": 1994,
+    "d": 78690536
+  },
+  {
+    "t": "Zombie",
+    "a": "The Cranberries",
+    "y": 1994,
+    "d": 952788
+  },
+  {
+    "t": "Interstate Love Song",
+    "a": "Stone Temple Pilots",
+    "y": 1994,
+    "d": 3907803
+  },
+  {
+    "t": "Closer",
+    "a": "Nine Inch Nails",
+    "y": 1994,
+    "d": 1173960
+  },
+  {
+    "t": "Hurt",
+    "a": "Nine Inch Nails",
+    "y": 1994,
+    "d": 1173969
+  },
+  {
+    "t": "Blind",
+    "a": "Korn",
+    "y": 1994,
+    "d": 13378870
+  },
+  {
+    "t": "Live Forever",
+    "a": "Oasis",
+    "y": 1994,
+    "d": 985979402
+  },
+  {
+    "t": "Lightning Crashes",
+    "a": "Live",
+    "y": 1994,
+    "d": 1102536
+  },
+  {
+    "t": "Glycerine",
+    "a": "Bush",
+    "y": 1994,
+    "d": 361116571
+  },
+  {
+    "t": "Violet",
+    "a": "Hole",
+    "y": 1994,
+    "d": 6604067
+  },
+  {
+    "t": "Better Man",
+    "a": "Pearl Jam",
+    "y": 1994,
+    "d": 10244863
+  },
+  {
+    "t": "Wonderwall",
+    "a": "Oasis",
+    "y": 1995,
+    "d": 985745702
+  },
+  {
+    "t": "Don't Look Back in Anger",
+    "a": "Oasis",
+    "y": 1995,
+    "d": 985722002
+  },
+  {
+    "t": "Bullet with Butterfly Wings",
+    "a": "The Smashing Pumpkins",
+    "y": 1995,
+    "d": 7753495
+  },
+  {
+    "t": "1979",
+    "a": "The Smashing Pumpkins",
+    "y": 1995,
+    "d": 68976286
+  },
+  {
+    "t": "Tonight, Tonight",
+    "a": "The Smashing Pumpkins",
+    "y": 1995,
+    "d": 62791734
+  },
+  {
+    "t": "Fake Plastic Trees",
+    "a": "Radiohead",
+    "y": 1995,
+    "d": 138544263
+  },
+  {
+    "t": "Tomorrow",
+    "a": "Silverchair",
+    "y": 1995,
+    "d": 97311938
+  },
+  {
+    "t": "Only Happy When It Rains",
+    "a": "Garbage",
+    "y": 1995,
+    "d": 3788156222
+  },
+  {
+    "t": "Common People",
+    "a": "Pulp",
+    "y": 1995,
+    "d": 910074
+  },
+  {
+    "t": "Du riechst so gut",
+    "a": "Rammstein",
+    "y": 1995,
+    "d": 1157017152
+  },
+  {
+    "t": "Bulls on Parade",
+    "a": "Rage Against the Machine",
+    "y": 1996,
+    "d": 7675196
+  },
+  {
+    "t": "The Beautiful People",
+    "a": "Marilyn Manson",
+    "y": 1996,
+    "d": 87938845
+  },
+  {
+    "t": "Roots Bloody Roots",
+    "a": "Sepultura",
+    "y": 1996,
+    "d": 717542
+  },
+  {
+    "t": "Forty Six & 2",
+    "a": "Tool",
+    "y": 1996,
+    "d": 722093262
+  },
+  {
+    "t": "Stinkfist",
+    "a": "Tool",
+    "y": 1996,
+    "d": 722093222
+  },
+  {
+    "t": "The Distance",
+    "a": "CAKE",
+    "y": 1996,
+    "d": 959356
+  },
+  {
+    "t": "Song 2",
+    "a": "Blur",
+    "y": 1997,
+    "d": 3102130
+  },
+  {
+    "t": "Everlong",
+    "a": "Foo Fighters",
+    "y": 1997,
+    "d": 4762041
+  },
+  {
+    "t": "Monkey Wrench",
+    "a": "Foo Fighters",
+    "y": 1997,
+    "d": 4311601
+  },
+  {
+    "t": "My Hero",
+    "a": "Foo Fighters",
+    "y": 1997,
+    "d": 4311598
+  },
+  {
+    "t": "Paranoid Android",
+    "a": "Radiohead",
+    "y": 1997,
+    "d": 138539973
+  },
+  {
+    "t": "Karma Police",
+    "a": "Radiohead",
+    "y": 1997,
+    "d": 138539981
+  },
+  {
+    "t": "Du hast",
+    "a": "Rammstein",
+    "y": 1997,
+    "d": 630595142
+  },
+  {
+    "t": "Engel",
+    "a": "Rammstein",
+    "y": 1997,
+    "d": 630595112
+  },
+  {
+    "t": "My Own Summer (Shove It)",
+    "a": "Deftones",
+    "y": 1997,
+    "d": 778452
+  },
+  {
+    "t": "Bitter Sweet Symphony",
+    "a": "The Verve",
+    "y": 1997,
+    "d": 432946922
+  },
+  {
+    "t": "Semi-Charmed Life",
+    "a": "Third Eye Blind",
+    "y": 1997,
+    "d": 366916761
+  },
+  {
+    "t": "Freak on a Leash",
+    "a": "Korn",
+    "y": 1998,
+    "d": 134523750
+  },
+  {
+    "t": "Dragula",
+    "a": "Rob Zombie",
+    "y": 1998,
+    "d": 2307303
+  },
+  {
+    "t": "Sugar",
+    "a": "System of a Down",
+    "y": 1998,
+    "d": 70996746
+  },
+  {
+    "t": "Iris",
+    "a": "Goo Goo Dolls",
+    "y": 1998,
+    "d": 4290138
+  },
+  {
+    "t": "Every You Every Me",
+    "a": "Placebo",
+    "y": 1998,
+    "d": 1895560297
+  },
+  {
+    "t": "Mirror Mirror",
+    "a": "Blind Guardian",
+    "y": 1998,
+    "d": 4433937471
+  },
+  {
+    "t": "Californication",
+    "a": "Red Hot Chili Peppers",
+    "y": 1999,
+    "d": 725274
+  },
+  {
+    "t": "Scar Tissue",
+    "a": "Red Hot Chili Peppers",
+    "y": 1999,
+    "d": 725254
+  },
+  {
+    "t": "Otherside",
+    "a": "Red Hot Chili Peppers",
+    "y": 1999,
+    "d": 725261
+  },
+  {
+    "t": "Learn to Fly",
+    "a": "Foo Fighters",
+    "y": 1999,
+    "d": 4311599
+  },
+  {
+    "t": "Wait and Bleed",
+    "a": "Slipknot",
+    "y": 1999,
+    "d": 4197811
+  },
+  {
+    "t": "Break Stuff",
+    "a": "Limp Bizkit",
+    "y": 1999,
+    "d": 94613616
+  },
+  {
+    "t": "Nookie",
+    "a": "Limp Bizkit",
+    "y": 1999,
+    "d": 94613610
+  },
+  {
+    "t": "Guerrilla Radio",
+    "a": "Rage Against the Machine",
+    "y": 1999,
+    "d": 15178643
+  },
+  {
+    "t": "Drive",
+    "a": "Incubus",
+    "y": 1999,
+    "d": 14876844
+  },
+  {
+    "t": "Higher",
+    "a": "Creed",
+    "y": 1999,
+    "d": 80274464
+  },
+  {
+    "t": "Kryptonite",
+    "a": "3 Doors Down",
+    "y": 1999,
+    "d": 2511224
+  },
+  {
+    "t": "In the End",
+    "a": "Linkin Park",
+    "y": 2000,
+    "d": 676183
+  },
+  {
+    "t": "Crawling",
+    "a": "Linkin Park",
+    "y": 2000,
+    "d": 676171
+  },
+  {
+    "t": "One Step Closer",
+    "a": "Linkin Park",
+    "y": 2000,
+    "d": 676162
+  },
+  {
+    "t": "Last Resort",
+    "a": "Papa Roach",
+    "y": 2000,
+    "d": 6435662
+  },
+  {
+    "t": "Down with the Sickness",
+    "a": "Disturbed",
+    "y": 2000,
+    "d": 663984
+  },
+  {
+    "t": "Change (In the House of Flies)",
+    "a": "Deftones",
+    "y": 2000,
+    "d": 846705
+  },
+  {
+    "t": "Rollin' (Air Raid Vehicle)",
+    "a": "Limp Bizkit",
+    "y": 2000,
+    "d": 104011168
+  },
+  {
+    "t": "Judith",
+    "a": "A Perfect Circle",
+    "y": 2000,
+    "d": 3135442
+  },
+  {
+    "t": "Only for the Weak",
+    "a": "In Flames",
+    "y": 2000,
+    "d": 867422402
+  },
+  {
+    "t": "Wishmaster",
+    "a": "Nightwish",
+    "y": 2000,
+    "d": 2137857577
+  },
+  {
+    "t": "Chop Suey!",
+    "a": "System of a Down",
+    "y": 2001,
+    "d": 859699
+  },
+  {
+    "t": "Toxicity",
+    "a": "System of a Down",
+    "y": 2001,
+    "d": 15523793
+  },
+  {
+    "t": "Aerials",
+    "a": "System of a Down",
+    "y": 2001,
+    "d": 15523799
+  },
+  {
+    "t": "Sonne",
+    "a": "Rammstein",
+    "y": 2001,
+    "d": 14381638
+  },
+  {
+    "t": "Ich will",
+    "a": "Rammstein",
+    "y": 2001,
+    "d": 14381639
+  },
+  {
+    "t": "Schism",
+    "a": "Tool",
+    "y": 2001,
+    "d": 722078532
+  },
+  {
+    "t": "Lateralus",
+    "a": "Tool",
+    "y": 2001,
+    "d": 722078572
+  },
+  {
+    "t": "Plug In Baby",
+    "a": "Muse",
+    "y": 2001,
+    "d": 13636688
+  },
+  {
+    "t": "Last Nite",
+    "a": "The Strokes",
+    "y": 2001,
+    "d": 958109
+  },
+  {
+    "t": "Bodies",
+    "a": "Drowning Pool",
+    "y": 2001,
+    "d": 80274568
+  },
+  {
+    "t": "How You Remind Me",
+    "a": "Nickelback",
+    "y": 2001,
+    "d": 71828723
+  },
+  {
+    "t": "It's Been Awhile",
+    "a": "Staind",
+    "y": 2001,
+    "d": 3611374
+  },
+  {
+    "t": "Youth of the Nation",
+    "a": "P.O.D.",
+    "y": 2001,
+    "d": 4087048
+  },
+  {
+    "t": "Blackwater Park",
+    "a": "Opeth",
+    "y": 2001,
+    "d": 549236
+  },
+  {
+    "t": "No One Knows",
+    "a": "Queens of the Stone Age",
+    "y": 2002,
+    "d": 7179758
+  },
+  {
+    "t": "By the Way",
+    "a": "Red Hot Chili Peppers",
+    "y": 2002,
+    "d": 725929
+  },
+  {
+    "t": "Can't Stop",
+    "a": "Red Hot Chili Peppers",
+    "y": 2002,
+    "d": 725971
+  },
+  {
+    "t": "Like a Stone",
+    "a": "Audioslave",
+    "y": 2002,
+    "d": 851057
+  },
+  {
+    "t": "Show Me How to Live",
+    "a": "Audioslave",
+    "y": 2002,
+    "d": 851050
+  },
+  {
+    "t": "All My Life",
+    "a": "Foo Fighters",
+    "y": 2002,
+    "d": 4311594
+  },
+  {
+    "t": "Obstacle 1",
+    "a": "Interpol",
+    "y": 2002,
+    "d": 944791
+  },
+  {
+    "t": "The Red",
+    "a": "Chevelle",
+    "y": 2002,
+    "d": 541867
+  },
+  {
+    "t": "My Curse",
+    "a": "Killswitch Engage",
+    "y": 2006,
+    "d": 660710
+  },
+  {
+    "t": "Seven Nation Army",
+    "a": "The White Stripes",
+    "y": 2003,
+    "d": 1153182282
+  },
+  {
+    "t": "Numb",
+    "a": "Linkin Park",
+    "y": 2003,
+    "d": 677232
+  },
+  {
+    "t": "Faint",
+    "a": "Linkin Park",
+    "y": 2003,
+    "d": 14628999
+  },
+  {
+    "t": "Bring Me to Life",
+    "a": "Evanescence",
+    "y": 2003,
+    "d": 80274512
+  },
+  {
+    "t": "Going Under",
+    "a": "Evanescence",
+    "y": 2003,
+    "d": 80274510
+  },
+  {
+    "t": "Hysteria",
+    "a": "Muse",
+    "y": 2003,
+    "d": 2538019231
+  },
+  {
+    "t": "I Hate Everything About You",
+    "a": "Three Days Grace",
+    "y": 2003,
+    "d": 541012
+  },
+  {
+    "t": "Mr. Brightside",
+    "a": "The Killers",
+    "y": 2003,
+    "d": 953097
+  },
+  {
+    "t": "Reptilia",
+    "a": "The Strokes",
+    "y": 2003,
+    "d": 14880812
+  },
+  {
+    "t": "Duality",
+    "a": "Slipknot",
+    "y": 2004,
+    "d": 3819908
+  },
+  {
+    "t": "Before I Forget",
+    "a": "Slipknot",
+    "y": 2004,
+    "d": 3819914
+  },
+  {
+    "t": "Take Me Out",
+    "a": "Franz Ferdinand",
+    "y": 2004,
+    "d": 4315684
+  },
+  {
+    "t": "Nemo",
+    "a": "Nightwish",
+    "y": 2004,
+    "d": 1388825212
+  },
+  {
+    "t": "Laid to Rest",
+    "a": "Lamb of God",
+    "y": 2004,
+    "d": 2954720791
+  },
+  {
+    "t": "Blood and Thunder",
+    "a": "Mastodon",
+    "y": 2004,
+    "d": 10969975
+  },
+  {
+    "t": "Amerika",
+    "a": "Rammstein",
+    "y": 2004,
+    "d": 630594512
+  },
+  {
+    "t": "Stand My Ground",
+    "a": "Within Temptation",
+    "y": 2004,
+    "d": 1222188132
+  },
+  {
+    "t": "B.Y.O.B.",
+    "a": "System of a Down",
+    "y": 2005,
+    "d": 559789
+  },
+  {
+    "t": "Best of You",
+    "a": "Foo Fighters",
+    "y": 2005,
+    "d": 4311595
+  },
+  {
+    "t": "Bat Country",
+    "a": "Avenged Sevenfold",
+    "y": 2005,
+    "d": 3664340
+  },
+  {
+    "t": "Tears Don't Fall",
+    "a": "Bullet for My Valentine",
+    "y": 2005,
+    "d": 7675142
+  },
+  {
+    "t": "Stricken",
+    "a": "Disturbed",
+    "y": 2005,
+    "d": 788807
+  },
+  {
+    "t": "Flying Whales",
+    "a": "Gojira",
+    "y": 2005,
+    "d": 288567
+  },
+  {
+    "t": "Ghost of Perdition",
+    "a": "Opeth",
+    "y": 2005,
+    "d": 847130
+  },
+  {
+    "t": "Pull Harder on the Strings of Your Martyr",
+    "a": "Trivium",
+    "y": 2005,
+    "d": 847140
+  },
+  {
+    "t": "Knights of Cydonia",
+    "a": "Muse",
+    "y": 2006,
+    "d": 3590194
+  },
+  {
+    "t": "Supermassive Black Hole",
+    "a": "Muse",
+    "y": 2006,
+    "d": 3590186
+  },
+  {
+    "t": "Animal I Have Become",
+    "a": "Three Days Grace",
+    "y": 2006,
+    "d": 10199904
+  },
+  {
+    "t": "The Diary of Jane",
+    "a": "Breaking Benjamin",
+    "y": 2006,
+    "d": 13711280
+  },
+  {
+    "t": "Dani California",
+    "a": "Red Hot Chili Peppers",
+    "y": 2006,
+    "d": 680516
+  },
+  {
+    "t": "Snow (Hey Oh)",
+    "a": "Red Hot Chili Peppers",
+    "y": 2006,
+    "d": 680518
+  },
+  {
+    "t": "I Bet You Look Good on the Dancefloor",
+    "a": "Arctic Monkeys",
+    "y": 2006,
+    "d": 4315310
+  },
+  {
+    "t": "Through Glass",
+    "a": "Stone Sour",
+    "y": 2006,
+    "d": 660760
+  },
+  {
+    "t": "The Pot",
+    "a": "Tool",
+    "y": 2006,
+    "d": 722078382
+  },
+  {
+    "t": "The Pretender",
+    "a": "Foo Fighters",
+    "y": 2007,
+    "d": 4311597
+  },
+  {
+    "t": "What I've Done",
+    "a": "Linkin Park",
+    "y": 2007,
+    "d": 676847
+  },
+  {
+    "t": "Bleed It Out",
+    "a": "Linkin Park",
+    "y": 2007,
+    "d": 676840
+  },
+  {
+    "t": "505",
+    "a": "Arctic Monkeys",
+    "y": 2007,
+    "d": 4315389
+  },
+  {
+    "t": "Fluorescent Adolescent",
+    "a": "Arctic Monkeys",
+    "y": 2007,
+    "d": 4315382
+  },
+  {
+    "t": "Afterlife",
+    "a": "Avenged Sevenfold",
+    "y": 2007,
+    "d": 6278220
+  },
+  {
+    "t": "Halo",
+    "a": "Machine Head",
+    "y": 2007,
+    "d": 2271503
+  },
+  {
+    "t": "Amaranth",
+    "a": "Nightwish",
+    "y": 2007,
+    "d": 668795722
+  },
+  {
+    "t": "Psychosocial",
+    "a": "Slipknot",
+    "y": 2008,
+    "d": 1195560
+  },
+  {
+    "t": "Sex on Fire",
+    "a": "Kings of Leon",
+    "y": 2008,
+    "d": 13129746
+  },
+  {
+    "t": "Use Somebody",
+    "a": "Kings of Leon",
+    "y": 2008,
+    "d": 2924841
+  },
+  {
+    "t": "Bleed",
+    "a": "Meshuggah",
+    "y": 2008,
+    "d": 3879020791
+  },
+  {
+    "t": "Twilight of the Thunder God",
+    "a": "Amon Amarth",
+    "y": 2008,
+    "d": 70876820
+  },
+  {
+    "t": "Primo Victoria",
+    "a": "Sabaton",
+    "y": 2005,
+    "d": 679553202
+  },
+  {
+    "t": "Ghost Division",
+    "a": "Sabaton",
+    "y": 2008,
+    "d": 679862942
+  },
+  {
+    "t": "Endzeit",
+    "a": "Heaven Shall Burn",
+    "y": 2008,
+    "d": 108676670
+  },
+  {
+    "t": "Uprising",
+    "a": "Muse",
+    "y": 2009,
+    "d": 4195713
+  },
+  {
+    "t": "Monster",
+    "a": "Skillet",
+    "y": 2009,
+    "d": 4116951
+  },
+  {
+    "t": "Fire",
+    "a": "Kasabian",
+    "y": 2009,
+    "d": 3437883
+  },
+  {
+    "t": "Still Counting",
+    "a": "Volbeat",
+    "y": 2008,
+    "d": 3431342921
+  },
+  {
+    "t": "Nightmare",
+    "a": "Avenged Sevenfold",
+    "y": 2010,
+    "d": 6715839
+  },
+  {
+    "t": "Hail to the King",
+    "a": "Avenged Sevenfold",
+    "y": 2013,
+    "d": 70078209
+  },
+  {
+    "t": "Fallen",
+    "a": "Volbeat",
+    "y": 2010,
+    "d": 67484270
+  },
+  {
+    "t": "Walk",
+    "a": "Foo Fighters",
+    "y": 2011,
+    "d": 10287076
+  },
+  {
+    "t": "Lonely Boy",
+    "a": "The Black Keys",
+    "y": 2011,
+    "d": 14932098
+  },
+  {
+    "t": "L'Enfant Sauvage",
+    "a": "Gojira",
+    "y": 2012,
+    "d": 36356441
+  },
+  {
+    "t": "Madness",
+    "a": "Muse",
+    "y": 2012,
+    "d": 60946207
+  },
+  {
+    "t": "Love Bites (So Do I)",
+    "a": "Halestorm",
+    "y": 2012,
+    "d": 17546556
+  },
+  {
+    "t": "Do I Wanna Know?",
+    "a": "Arctic Monkeys",
+    "y": 2013,
+    "d": 70322130
+  },
+  {
+    "t": "R U Mine?",
+    "a": "Arctic Monkeys",
+    "y": 2013,
+    "d": 70322132
+  },
+  {
+    "t": "Can You Feel My Heart",
+    "a": "Bring Me the Horizon",
+    "y": 2013,
+    "d": 65245760
+  },
+  {
+    "t": "Shadow Moses",
+    "a": "Bring Me the Horizon",
+    "y": 2013,
+    "d": 65245766
+  },
+  {
+    "t": "Lola Montez",
+    "a": "Volbeat",
+    "y": 2013,
+    "d": 66931090
+  },
+  {
+    "t": "Figure It Out",
+    "a": "Royal Blood",
+    "y": 2014,
+    "d": 82917990
+  },
+  {
+    "t": "Out of the Black",
+    "a": "Royal Blood",
+    "y": 2014,
+    "d": 82917986
+  },
+  {
+    "t": "The Devil in I",
+    "a": "Slipknot",
+    "y": 2014,
+    "d": 87544325
+  },
+  {
+    "t": "War Eternal",
+    "a": "Arch Enemy",
+    "y": 2014,
+    "d": 108598774
+  },
+  {
+    "t": "Throne",
+    "a": "Bring Me the Horizon",
+    "y": 2015,
+    "d": 106746752
+  },
+  {
+    "t": "Cirice",
+    "a": "Ghost",
+    "y": 2015,
+    "d": 132200960
+  },
+  {
+    "t": "The Less I Know the Better",
+    "a": "Tame Impala",
+    "y": 2015,
+    "d": 103052662
+  },
+  {
+    "t": "The Sound of Silence",
+    "a": "Disturbed",
+    "y": 2015,
+    "d": 105765234
+  },
+  {
+    "t": "Army of the Night",
+    "a": "Powerwolf",
+    "y": 2015,
+    "d": 137682313
+  },
+  {
+    "t": "Square Hammer",
+    "a": "Ghost",
+    "y": 2016,
+    "d": 132196994
+  },
+  {
+    "t": "Stranded",
+    "a": "Gojira",
+    "y": 2016,
+    "d": 126338367
+  },
+  {
+    "t": "The Last Stand",
+    "a": "Sabaton",
+    "y": 2016,
+    "d": 679862562
+  },
+  {
+    "t": "Amsterdam",
+    "a": "Nothing But Thieves",
+    "y": 2017,
+    "d": 398897352
+  },
+  {
+    "t": "Dance Macabre",
+    "a": "Ghost",
+    "y": 2018,
+    "d": 505508992
+  },
+  {
+    "t": "Rats",
+    "a": "Ghost",
+    "y": 2018,
+    "d": 505508952
+  },
+  {
+    "t": "Demons Are a Girl's Best Friend",
+    "a": "Powerwolf",
+    "y": 2018,
+    "d": 498469812
+  },
+  {
+    "t": "Prey",
+    "a": "Parkway Drive",
+    "y": 2018,
+    "d": 491204892
+  },
+  {
+    "t": "Doomsday",
+    "a": "Architects",
+    "y": 2018,
+    "d": 398093262
+  },
+  {
+    "t": "Deutschland",
+    "a": "Rammstein",
+    "y": 2019,
+    "d": 678687242
+  },
+  {
+    "t": "Ausländer",
+    "a": "Rammstein",
+    "y": 2019,
+    "d": 678687272
+  },
+  {
+    "t": "Unsainted",
+    "a": "Slipknot",
+    "y": 2019,
+    "d": 727923492
+  },
+  {
+    "t": "Mary on a Cross",
+    "a": "Ghost",
+    "y": 2019,
+    "d": 2983076181
+  },
+  {
+    "t": "Pneuma",
+    "a": "Tool",
+    "y": 2019,
+    "d": 740969222
+  },
+  {
+    "t": "Bismarck",
+    "a": "Sabaton",
+    "y": 2019,
+    "d": 4168060512
+  },
+  {
+    "t": "Hypa Hypa",
+    "a": "Electric Callboy",
+    "y": 2020,
+    "d": 984138262
+  },
+  {
+    "t": "Animals",
+    "a": "Architects",
+    "y": 2020,
+    "d": 1090538082
+  },
+  {
+    "t": "Kingslayer",
+    "a": "Bring Me the Horizon",
+    "y": 2020,
+    "d": 1122999552
+  },
+  {
+    "t": "We Got the Moves",
+    "a": "Electric Callboy",
+    "y": 2021,
+    "d": 1714359387
+  },
+  {
+    "t": "Circle with Me",
+    "a": "Spiritbox",
+    "y": 2021,
+    "d": 3750747742
+  },
+  {
+    "t": "Another World",
+    "a": "Gojira",
+    "y": 2021,
+    "d": 1331764092
+  },
+  {
+    "t": "Just Pretend",
+    "a": "Bad Omens",
+    "y": 2022,
+    "d": 3390202191
+  },
+  {
+    "t": "The Death of Peace of Mind",
+    "a": "Bad Omens",
+    "y": 2022,
+    "d": 3390202151
+  },
+  {
+    "t": "Pump It",
+    "a": "Electric Callboy",
+    "y": 2022,
+    "d": 1714359377
+  },
+  {
+    "t": "Zeit",
+    "a": "Rammstein",
+    "y": 2022,
+    "d": 1728067467
+  },
+  {
+    "t": "Lux Æterna",
+    "a": "Metallica",
+    "y": 2022,
+    "d": 2233010557
+  },
+  {
+    "t": "The Summoning",
+    "a": "Sleep Token",
+    "y": 2023,
+    "d": 2134778427
+  },
+  {
+    "t": "Take Me Back to Eden",
+    "a": "Sleep Token",
+    "y": 2023,
+    "d": 2134778517
+  },
+  {
+    "t": "Lost",
+    "a": "Linkin Park",
+    "y": 2023,
+    "d": 2127426277
+  },
+  {
+    "t": "The Emptiness Machine",
+    "a": "Linkin Park",
+    "y": 2024,
+    "d": 2978105041
+  },
+  {
+    "t": "Heavy Is the Crown",
+    "a": "Linkin Park",
+    "y": 2024,
+    "d": 3068802281
+  },
+  {
+    "t": "Kool-Aid",
+    "a": "Bring Me the Horizon",
+    "y": 2024,
+    "d": 2811095072
+  },
+  {
+    "t": "RATATATA",
+    "a": "BABYMETAL",
+    "y": 2024,
+    "d": 2798271222
+  },
+  {
+    "t": "Emergence",
+    "a": "Sleep Token",
+    "y": 2025,
+    "d": 3271607031
+  },
+  {
+    "t": "Satanized",
+    "a": "Ghost",
+    "y": 2025,
+    "d": 3251342421
+  }
+]
