@@ -65,21 +65,28 @@ Neben 9 eingebauten Decks lassen sich öffentliche Deezer-Playlists und CSV-/Tex
 
 ---
 
-## Schnellstart & Deployment
+## Schnellstart & Hosting
 
-### Lokal testen
-Da die Anwendung rein statisch im Ordner `web/` liegt, reicht ein beliebiger lokaler Webserver:
+### Option 1: Lokal am PC / Mac hosten (ohne GitHub Pages)
+Starte den eingebauten lokalen Webserver (benötigt nur Node.js, keine zusätzlichen Pakete):
 
 ```bash
-npx serve web
-# oder mit Python:
-python3 -m http.server 8080 --directory web
+node scripts/host-local.mjs
 ```
 
-Anschließend im Browser `http://localhost:8080` öffnen.
+- Der Server startet automatisch im lokalen WLAN (`0.0.0.0:8080`, optional eigener Port via `PORT=8088 node scripts/host-local.mjs`).
+- Öffne die angezeigte Adresse (`http://localhost:8080` oder deine WLAN-IP) im Browser und starte einen Raum.
+- Der **QR-Code & Einladungslink** verwenden automatisch deine echte **WLAN-IP** (`http://192.168.x.x:8080/?room=XXXXXX`) statt `localhost` – Freunde im selben WLAN scannen einfach den QR-Code und spielen sofort per WebRTC mit.
 
-### GitHub Pages Deployment
-Das Repository enthält einen fertigen GitHub-Actions-Workflow unter `.github/workflows/pages.yml`, der den Ordner `web/` automatisch bei jedem Push auf `main` / `master` auf **GitHub Pages** veröffentlicht (in den Repository-Einstellungen unter *Settings → Pages → Source: GitHub Actions* aktivieren).
+### Option 2: Direkt über die Android-App im WLAN / Hotspot hosten
+Die Android-App startet beim Öffnen automatisch einen eingebauten lokalen HTTP-Server auf deinem Handy und lädt dieselbe Web-Oberfläche:
+
+- Verbinde dein Handy mit dem gemeinsamen WLAN oder schalte deinen mobilen Hotspot ein.
+- Tippe auf **„Neuen Raum hosten“** – die App erkennt deine WLAN-/Hotspot-IP automatisch (und lässt sich bei Bedarf jederzeit über **„↻ WLAN-IP“** aktualisieren).
+- Freunde scannen einfach den QR-Code mit ihrem Handy-Browser und verbinden sich direkt per WebRTC – komplett ohne GitHub Pages.
+
+### Option 3: GitHub Pages Deployment
+Das Repository enthält weiterhin einen fertigen GitHub-Actions-Workflow unter `.github/workflows/pages.yml`, der den Ordner `web/` automatisch bei jedem Push auf `main` / `master` auf **GitHub Pages** veröffentlicht (*Settings → Pages → Source: GitHub Actions*).
 
 ### Tests ausführen
 ```bash
@@ -91,13 +98,15 @@ node --test tests/web-static.test.mjs
 ## Projektstruktur
 
 ```text
-├── web/                        # Statische WebApp (Deployment-Quelle für GitHub Pages)
+├── web/                        # Statische WebApp (shared für Lokal-Server, Android & GitHub Pages)
 │   ├── index.html              # Haupt-Oberfläche (Join, Lobby, Spieltisch, Reveal, Siegerehrung)
 │   ├── styles.css              # Spiel- & Karten-Styling inkl. 3D-Flip & Animationen
 │   ├── app.js                  # Spielclient, Drag & Drop, Timer, Wake Lock
 │   ├── decks/                  # 9 kuratierte JSON-Playlists + manifest.json
 │   └── static/                 # Host-Engine, WebRTC (PeerJS), Audio-Player, Importer, Host-UI
+├── scripts/host-local.mjs      # Zero-Dependency LAN-Host-Server für PC/Mac (ohne GitHub Pages)
+├── app/                        # Android-Host-App mit eingebettetem lokalen WLAN-Webserver
 ├── docs/screenshots/           # Screenshots für diese README
-├── tests/web-static.test.mjs   # Unit-Tests für Engine, Battle-Modus, Importer & Decks
+├── tests/web-static.test.mjs   # Unit-Tests für Engine, Battle-Modus, Importer, Decks & LAN-Server
 └── .github/workflows/pages.yml # Automatisches GitHub-Pages-Deployment
 ```

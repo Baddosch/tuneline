@@ -6,8 +6,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
@@ -33,20 +32,25 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * Minimal WebView container serving the standalone static TuneLine WebApp (web/) directly.
+ * Local-Host Android wrapper for the TuneLine WebApp.
+ * Runs an embedded HTTP server for the `web/` folder so friends on the same Wi-Fi/Hotspot
+ * can scan the QR code and join directly without GitHub Pages (multiplayer runs via WebRTC).
  */
 class MainActivity : ComponentActivity() {
 
-    private companion object {
-        const val APP_HOST = "tuneline.app"
-        const val APP_ENTRY_URL = "https://$APP_HOST/index.html"
-    }
+    private var localServer: LocalStaticWebServer? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        val server = LocalStaticWebServer(this).also {
+            it.start()
+            localServer = it
+        }
+        val entryUrl = server.getLocalhostUrl()
 
         setContent {
             var isFullscreen by rememberSaveable { mutableStateOf(false) }
@@ -88,41 +92,29 @@ class MainActivity : ComponentActivity() {
                                 settings.domStorageEnabled = true
                                 settings.mediaPlaybackRequiresUserGesture = false
                                 settings.allowFileAccess = false
+                                settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                                 webChromeClient = WebChromeClient()
+                                webViewClient = WebViewClient()
                                 addJavascriptInterface(
                                     object {
                                         @JavascriptInterface
                                         fun toggleFullscreen() {
                                             post { isFullscreen = !isFullscreen }
                                         }
+
+                                        @JavascriptInterface
+                                        fun getLocalLanBaseUrl(): String {
+                                            return localServer?.getLanBaseUrl().orEmpty()
+                                        }
+
+                                        @JavascriptInterface
+                                        fun getLocalServerPort(): Int {
+                                            return localServer?.port ?: 8080
+                                        }
                                     },
                                     "TuneLineHost"
                                 )
-                                webViewClient = object : WebViewClient() {
-                                    override fun shouldInterceptRequest(
-                                        view: WebView,
-                                        request: WebResourceRequest
-                                    ): WebResourceResponse? {
-                                        val uri = request.url ?: return null
-                                        if (!uri.host.equals(APP_HOST, ignoreCase = true)) {
-                                            return null
-                                        }
-                                        val cleanPath = (uri.path ?: "/index.html")
-                                            .trimStart('/')
-                                            .ifBlank { "index.html" }
-                                        return try {
-                                            val stream = context.assets.open(cleanPath)
-                                            WebResourceResponse(
-                                                mimeTypeForPath(cleanPath),
-                                                "UTF-8",
-                                                stream
-                                            )
-                                        } catch (_: Exception) {
-                                            null
-                                        }
-                                    }
-                                }
-                                loadUrl(APP_ENTRY_URL)
+                                loadUrl(entryUrl)
                             }
                         },
                         update = { webView ->
@@ -137,13 +129,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun mimeTypeForPath(path: String): String = when {
-        path.endsWith(".html", ignoreCase = true) -> "text/html"
-        path.endsWith(".js", ignoreCase = true) -> "application/javascript"
-        path.endsWith(".css", ignoreCase = true) -> "text/css"
-        path.endsWith(".json", ignoreCase = true) -> "application/json"
-        path.endsWith(".svg", ignoreCase = true) -> "image/svg+xml"
-        path.endsWith(".png", ignoreCase = true) -> "image/png"
-        else -> "application/octet-stream"
+    override fun onDestroy() {
+        if (isFinishing) {
+            localServer?.stop()
+            localServer = null
+        }
+        super.onDestroy()
     }
 }

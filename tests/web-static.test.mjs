@@ -228,3 +228,42 @@ test("QR generator and all 9 built-in deck JSON files are valid", () => {
     assert.ok(Array.isArray(deckJson) && deckJson.length >= 200, `${entry.id} should have >=200 songs`);
   }
 });
+
+test("Local LAN host server serves web/ assets, __tuneline_lan.json, and blocks path traversal", async () => {
+  const { createLocalHostServer, sanitizeWebPath } = await import("../scripts/host-local.mjs");
+
+  assert.equal(sanitizeWebPath("/"), "index.html");
+  assert.equal(sanitizeWebPath("/styles.css?v=1"), "styles.css");
+  assert.equal(sanitizeWebPath("/../README.md"), null);
+  assert.equal(sanitizeWebPath("/%2e%2e/package.json"), null);
+
+  const { server, setPort } = createLocalHostServer(path.resolve("web"));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  setPort(port);
+
+  try {
+    const indexRes = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(indexRes.status, 200);
+    const html = await indexRes.text();
+    assert.ok(html.includes("TuneLine"));
+
+    const lanRes = await fetch(`http://127.0.0.1:${port}/__tuneline_lan.json`);
+    assert.equal(lanRes.status, 200);
+    const lanInfo = await lanRes.json();
+    assert.equal(lanInfo.isLocalHostServer, true);
+    assert.equal(lanInfo.port, port);
+    assert.ok(Array.isArray(lanInfo.ips));
+
+    const { default: http } = await import("node:http");
+    const blockedStatus = await new Promise((resolve, reject) => {
+      http.get({ hostname: "127.0.0.1", port, path: "/%2e%2e/README.md" }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      }).on("error", reject);
+    });
+    assert.equal(blockedStatus, 403);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

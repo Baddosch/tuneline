@@ -39,6 +39,8 @@
   let hostRevealGuardTimer = null;
   let lastDrawerRenderSig = "";
   let lastDrawerTabKey = "";
+  let localLanInfo = { isLocalHostServer: false, lanBaseUrl: null, ips: [], port: null };
+  let launcherBusy = false;
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -68,7 +70,140 @@
     }
   }
 
+  function isPrivateOrLocalHostname(hostname) {
+    if (!hostname) return false;
+    const h = String(hostname).toLowerCase();
+    if (h === "localhost" || h === "127.0.0.1" || h === "::1" || h === "[::1]") return true;
+    if (h.startsWith("192.168.") || h.startsWith("10.")) return true;
+    const m172 = /^172\.(\d{1,3})\./.exec(h);
+    if (m172) {
+      const second = parseInt(m172[1], 10);
+      if (second >= 16 && second <= 31) return true;
+    }
+    return false;
+  }
+
+  function hasNativeAndroidHostBridge() {
+    return !!(root.TuneLineHost && typeof root.TuneLineHost.getLocalLanBaseUrl === "function");
+  }
+
+  function readNativeAndroidLanInfo() {
+    if (!hasNativeAndroidHostBridge()) return null;
+    try {
+      const base = String(root.TuneLineHost.getLocalLanBaseUrl() || "").trim();
+      const port = typeof root.TuneLineHost.getLocalServerPort === "function"
+        ? Number(root.TuneLineHost.getLocalServerPort() || 0) || null
+        : null;
+      return {
+        isLocalHostServer: true,
+        lanBaseUrl: base || null,
+        ips: [],
+        port
+      };
+    } catch (_) {
+      return { isLocalHostServer: true, lanBaseUrl: null, ips: [], port: null };
+    }
+  }
+
+  function updateLocalLanBannerInLauncher() {
+    const banner = document.getElementById("tlLocalLanBanner");
+    const badge = document.getElementById("tlLauncherModeBadge");
+    if (badge) {
+      badge.textContent = localLanInfo.isLocalHostServer
+        ? "🏠 Lokales WLAN · WebRTC"
+        : "⚡ Peer-to-Peer WebRTC";
+    }
+    if (!banner) return;
+    if (!localLanInfo.isLocalHostServer) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
+    }
+    banner.classList.remove("hidden");
+    banner.classList.toggle("warning", !localLanInfo.lanBaseUrl);
+    banner.innerHTML = "";
+    const textSpan = el("span", {
+      text: localLanInfo.lanBaseUrl
+        ? `🏠 Lokaler WLAN-Server aktiv · ${localLanInfo.lanBaseUrl}`
+        : "🏠 Lokaler Server aktiv · Bitte WLAN oder Hotspot einschalten, damit Freunde beitreten können."
+    });
+    const refreshBtn = el("button", {
+      type: "button",
+      className: "tl-btn tl-btn-soft tl-btn-sm",
+      text: "↻ WLAN-IP",
+      onclick: () => refreshLocalLanInfo(true)
+    });
+    banner.appendChild(textSpan);
+    banner.appendChild(refreshBtn);
+  }
+
+  async function refreshLocalLanInfo(showFeedback = false) {
+    let next = readNativeAndroidLanInfo() || {
+      isLocalHostServer: localLanInfo.isLocalHostServer,
+      lanBaseUrl: localLanInfo.lanBaseUrl,
+      ips: localLanInfo.ips || [],
+      port: localLanInfo.port || null
+    };
+
+    const shouldProbeEndpoint = hasNativeAndroidHostBridge() || isPrivateOrLocalHostname(window.location.hostname);
+    if (shouldProbeEndpoint && typeof fetch === "function") {
+      let timer = null;
+      try {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        if (controller) timer = setTimeout(() => controller.abort(), 1500);
+        const res = await fetch("./__tuneline_lan.json", {
+          cache: "no-store",
+          signal: controller ? controller.signal : undefined
+        });
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data && data.isLocalHostServer) {
+            next = {
+              isLocalHostServer: true,
+              lanBaseUrl: data.lanBaseUrl || next.lanBaseUrl || null,
+              ips: Array.isArray(data.ips) ? data.ips : [],
+              port: data.port || next.port || null
+            };
+          }
+        }
+      } catch (_) {
+        // Static GitHub Pages or plain file server without __tuneline_lan.json -> silently ignore
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    localLanInfo = next;
+
+    if (role === "launcher") {
+      updateLocalLanBannerInLauncher();
+    } else if (role === "host") {
+      renderHostDrawerIfOpen();
+      const qrBackdrop = document.getElementById("tlQrModalBackdrop");
+      if (qrBackdrop && !qrBackdrop.classList.contains("hidden")) {
+        openQrModal();
+      }
+    }
+
+    if (showFeedback) {
+      if (localLanInfo.lanBaseUrl) {
+        showToast(`WLAN-Adresse aktiv: ${localLanInfo.lanBaseUrl}`);
+      } else {
+        showToast("Keine WLAN-/Hotspot-IP erkannt – bitte WLAN oder Hotspot einschalten.");
+      }
+    }
+    return localLanInfo;
+  }
+
   function buildInviteUrl(roomCode) {
+    if (localLanInfo.lanBaseUrl) {
+      try {
+        const lanUrl = new URL(localLanInfo.lanBaseUrl);
+        lanUrl.pathname = "/";
+        lanUrl.searchParams.set("room", roomCode);
+        return lanUrl.toString();
+      } catch (_) {}
+    }
     const url = new URL(window.location.href);
     url.searchParams.set("room", roomCode);
     return url.toString();
@@ -142,6 +277,7 @@
   }
 
   function renderLauncher(prefillCode = "", statusMsg = "", isError = false, busy = false) {
+    launcherBusy = !!busy;
     const overlay = document.getElementById("tlStaticLauncher");
     if (!overlay) return;
     overlay.classList.remove("hidden");
@@ -197,17 +333,27 @@
       className: "tl-launcher-status" + (statusMsg ? (isError ? " error" : "") : " hidden")
     }, statusChildren);
 
+    const lanBanner = el("div", {
+      id: "tlLocalLanBanner",
+      className: "tl-lan-banner hidden"
+    });
+
     const card = el("div", { className: "tl-launcher-card" }, [
       el("div", { className: "tl-launcher-header" }, [
         el("div", { className: "tl-launcher-brand" }, [
           el("div", { className: "tl-launcher-disc", text: "◉" }),
           el("div", {}, [
-            el("h1", { className: "tl-launcher-title", text: "TuneLine Web" }),
+            el("h1", { className: "tl-launcher-title", text: "TuneLine" }),
             el("p", { className: "tl-launcher-sub", text: "Das Musik-Zeitachsen-Partyspiel – direkt im Browser per WebRTC" })
           ])
         ]),
-        el("span", { className: "tl-badge-webrtc", text: "⚡ Peer-to-Peer WebRTC" })
+        el("span", {
+          id: "tlLauncherModeBadge",
+          className: "tl-badge-webrtc",
+          text: localLanInfo.isLocalHostServer ? "🏠 Lokales WLAN · WebRTC" : "⚡ Peer-to-Peer WebRTC"
+        })
       ]),
+      lanBanner,
       statusBox,
       el("div", { className: "tl-launcher-grid" }, [
         el("div", { className: "tl-role-box host-role" }, [
@@ -227,6 +373,7 @@
     ]);
 
     overlay.appendChild(card);
+    updateLocalLanBannerInLauncher();
   }
 
   function hideLauncher() {
@@ -264,6 +411,9 @@
     cleanupSession();
     try {
       renderLauncher("", "Lade alle 9 Musik-Playlists & erstelle WebRTC-Raum…", false, true);
+
+      await refreshLocalLanInfo(false);
+      if (startId !== hostStartSeq) return;
 
       if (builtInDecks.length === 0) {
         builtInDecks = await root.TuneLineImporter.loadBuiltInDecks();
@@ -445,14 +595,38 @@
     renderLauncher();
   }
 
+  function fallbackCopyText(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const copied = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return !!copied;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function copyInviteLink() {
     if (!hostStatus.roomCode) return;
     const link = buildInviteUrl(hostStatus.roomCode);
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       navigator.clipboard.writeText(link).then(
         () => showToast("Einladungslink kopiert!"),
-        () => showToast("Raum-Code: " + hostStatus.roomCode)
+        () => {
+          if (fallbackCopyText(link)) showToast("Einladungslink kopiert!");
+          else showToast("Raum-Code: " + hostStatus.roomCode);
+        }
       );
+    } else if (fallbackCopyText(link)) {
+      showToast("Einladungslink kopiert!");
     } else {
       showToast("Raum-Code: " + hostStatus.roomCode);
     }
@@ -541,33 +715,53 @@
     const qrWrap = el("div", { className: "tl-qr-box" });
     qrWrap.innerHTML = root.TuneLineQR.renderQrSvg(inviteUrl, 230);
 
+    const lanHint = localLanInfo.isLocalHostServer
+      ? el("div", {
+          className: "tl-lan-inline-note" + (localLanInfo.lanBaseUrl ? "" : " warning"),
+          text: localLanInfo.lanBaseUrl
+            ? "🏠 Lokaler WLAN-Server aktiv – Freunde im selben WLAN oder Hotspot scannen einfach diesen QR-Code."
+            : "⚠️ Kein WLAN/Hotspot erkannt – QR zeigt aktuell localhost. Verbinde dich mit WLAN/Hotspot und tippe „↻ WLAN-IP“."
+        })
+      : null;
+
+    const modalActions = [
+      el("button", {
+        type: "button",
+        className: "tl-btn tl-btn-blue",
+        style: "flex:1;",
+        text: "🔗 Link kopieren",
+        onclick: copyInviteLink
+      })
+    ];
+    if (localLanInfo.isLocalHostServer) {
+      modalActions.push(el("button", {
+        type: "button",
+        className: "tl-btn tl-btn-outline",
+        text: "↻ WLAN-IP",
+        onclick: () => refreshLocalLanInfo(true)
+      }));
+    }
+    modalActions.push(el("button", {
+      type: "button",
+      className: "tl-btn tl-btn-soft",
+      text: "Schließen",
+      onclick: closeQrModal
+    }));
+
     const sheet = el("div", { className: "tl-drawer-sheet", style: "max-width:440px" }, [
       el("div", { className: "tl-drawer-header" }, [
-        el("h2", { text: "📱 Spieler einladen (WebRTC)" }),
+        el("h2", { text: localLanInfo.isLocalHostServer ? "📱 Lokal im WLAN einladen" : "📱 Spieler einladen (WebRTC)" }),
         el("button", { type: "button", className: "icon-close", text: "✕", onclick: closeQrModal })
       ]),
       el("div", { className: "tl-drawer-body", style: "align-items:center;text-align:center;" }, [
+        lanHint,
         qrWrap,
         el("div", { className: "tl-big-code", text: hostStatus.roomCode }),
         el("p", {
           style: "margin:0;font-size:0.84rem;color:#5B627A;word-break:break-all;",
           text: inviteUrl
         }),
-        el("div", { style: "display:flex;gap:8px;width:100%;" }, [
-          el("button", {
-            type: "button",
-            className: "tl-btn tl-btn-blue",
-            style: "flex:1;",
-            text: "🔗 Link kopieren",
-            onclick: copyInviteLink
-          }),
-          el("button", {
-            type: "button",
-            className: "tl-btn tl-btn-soft",
-            text: "Schließen",
-            onclick: closeQrModal
-          })
-        ])
+        el("div", { style: "display:flex;gap:8px;width:100%;flex-wrap:wrap;" }, modalActions)
       ])
     ]);
     backdrop.appendChild(sheet);
@@ -599,7 +793,7 @@
     if (!gameEngine || !audioController) return "";
     const st = gameEngine.state;
     const aud = audioController.state;
-    const base = `${hostStatus.roomCode || ""}|${activeDrawerTab}|${editingDeckId || ""}`;
+    const base = `${hostStatus.roomCode || ""}|${activeDrawerTab}|${editingDeckId || ""}|${localLanInfo.isLocalHostServer ? 1 : 0}|${localLanInfo.lanBaseUrl || ""}`;
     if (activeDrawerTab === "stage") {
       const playersSig = st.players.map((p) => `${p.id}:${p.timeline.length}:${p.bonusPoints}`).join(",");
       const guardLocked = st.phase === "TURN_REVEALED" && performance.now() < revealGuardUntilMs ? "1" : "0";
@@ -694,8 +888,31 @@
     const qrBox = el("div", { className: "tl-qr-box" });
     if (inviteUrl) qrBox.innerHTML = root.TuneLineQR.renderQrSvg(inviteUrl, 136);
 
+    const inviteButtons = [
+      el("button", { type: "button", className: "tl-btn tl-btn-blue tl-btn-sm", text: "🔗 Link kopieren", onclick: copyInviteLink }),
+      el("button", { type: "button", className: "tl-btn tl-btn-outline tl-btn-sm", text: "🔍 Großer QR", onclick: openQrModal })
+    ];
+    if (localLanInfo.isLocalHostServer) {
+      inviteButtons.push(el("button", {
+        type: "button",
+        className: "tl-btn tl-btn-soft tl-btn-sm",
+        text: "↻ WLAN-IP",
+        onclick: () => refreshLocalLanInfo(true)
+      }));
+    }
+
+    const stageLanNote = localLanInfo.isLocalHostServer
+      ? el("div", {
+          className: "tl-lan-inline-note" + (localLanInfo.lanBaseUrl ? "" : " warning"),
+          text: localLanInfo.lanBaseUrl
+            ? `🏠 Lokaler WLAN-Server: ${localLanInfo.lanBaseUrl}`
+            : "⚠️ Kein WLAN/Hotspot erkannt – verbinde dich und tippe „↻ WLAN-IP“."
+        })
+      : null;
+
     container.appendChild(el("div", { className: "tl-section-card" }, [
       el("h3", { className: "tl-section-title", text: "Einladen per QR-Code oder Raum-Code" }),
+      stageLanNote,
       el("div", { className: "tl-qr-layout" }, [
         qrBox,
         el("div", { style: "flex:1;min-width:190px;display:flex;flex-direction:column;gap:8px;" }, [
@@ -704,10 +921,7 @@
             style: "font-size:0.82rem;color:#5B627A;",
             text: `Aktives Deck: ${st.activeDeckName} (${st.remainingSongsInDeck} Songs)`
           }),
-          el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, [
-            el("button", { type: "button", className: "tl-btn tl-btn-blue tl-btn-sm", text: "🔗 Link kopieren", onclick: copyInviteLink }),
-            el("button", { type: "button", className: "tl-btn tl-btn-outline tl-btn-sm", text: "🔍 Großer QR", onclick: openQrModal })
-          ])
+          el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;" }, inviteButtons)
         ])
       ])
     ]));
@@ -1234,6 +1448,7 @@
       joinAsWebRtcPlayer(roomParam);
     } else {
       renderLauncher();
+      refreshLocalLanInfo(false);
     }
   }
 
@@ -1241,6 +1456,7 @@
     init,
     startAsWebHost,
     joinAsWebRtcPlayer,
-    leaveRoomToLauncher
+    leaveRoomToLauncher,
+    refreshLocalLanInfo
   };
 })(typeof window !== "undefined" ? window : globalThis);
