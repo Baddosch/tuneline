@@ -11,22 +11,27 @@ Hört 30-Sekunden-Hörproben, zieht verdeckte Musikkarten per Drag & Drop an die
 ### Startseite – Raum hosten oder per WebRTC beitreten
 Ein Gerät erstellt mit einem Klick einen Raum inkl. Raum-Code & QR-Code (und kann direkt selbst mitspielen). Alle anderen treten einfach per Code oder QR-Scan im Browser bei.
 
-![TuneLine Startseite – Raum hosten oder beitreten](docs/screenshots/launcher.jpg)
+![TuneLine Startseite – Raum hosten oder beitreten](docs/screenshots/launcher.png)
 
 ### Spiel-UI – Drag & Drop auf der Musik-Zeitachse
 Verdeckte Musikkarten werden direkt in die passende Lücke der farbigen Ära-Karten gezogen – inklusive synchronisiertem Zug-Timer, Vollbild-Modus (mit aktivem Bildschirm) und Rangliste.
 
-![TuneLine Spiel-UI – Drag & Drop auf der Zeitachse](docs/screenshots/gameplay.jpg)
+![TuneLine Spiel-UI – Drag & Drop auf der Zeitachse](docs/screenshots/gameplay.png)
 
 ### Auflösungsbildschirm – 3D-Kartenflip & Extrapunkte
 Nach dem Ablegen dreht sich die Karte für alle sichtbar um, zeigt Erscheinungsjahr, Titel & Interpret und erlaubt die Vergabe von Bonus-Sternen (inkl. 1-Sekunden-Schutz vor versehentlichem Wegklicken).
 
-![TuneLine Auflösung – 3D-Flip und Extrapunkte](docs/screenshots/reveal.jpg)
+![TuneLine Auflösung – 3D-Flip und Extrapunkte](docs/screenshots/reveal.png)
 
-### Host-Menü – QR-Einladung, 9 Decks & eigener Playlist-Import
-Über das Host-Menü lassen sich der Einladungs-QR-Code anzeigen, Spielregeln & Jahrzehnte-Filter anpassen sowie eigene **Deezer-Playlists** oder **CSV-/Text-Listen** importieren.
+### Host-Menü – QR-Einladung & Steuerung
+Über das Host-Menü lassen sich der Einladungs-QR-Code anzeigen, Spieler verwalten sowie der Spielmodus zwischen den Partien wechseln.
 
-![TuneLine Host-Menü – QR-Code und Playlists](docs/screenshots/host-menu.jpg)
+![TuneLine Host-Menü – QR-Code und Bühne](docs/screenshots/host-menu.png)
+
+### Playlists & Import (9 Decks + Deezer & CSV/Text)
+Neben 9 eingebauten Decks lassen sich öffentliche Deezer-Playlists und CSV-/Text-Listen direkt im Browser importieren.
+
+![TuneLine Playlists – Deezer-Import und 9 eingebaute Decks](docs/screenshots/playlists.png)
 
 ---
 

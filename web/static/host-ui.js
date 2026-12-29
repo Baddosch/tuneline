@@ -37,6 +37,8 @@
   let revealGuardUntilMs = 0;
   let lastHostRevealSig = "";
   let hostRevealGuardTimer = null;
+  let lastDrawerRenderSig = "";
+  let lastDrawerTabKey = "";
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -581,25 +583,65 @@
     const backdrop = document.getElementById("tlHostDrawerBackdrop");
     if (!backdrop) return;
     backdrop.classList.remove("hidden");
+    lastDrawerRenderSig = "";
     renderHostDrawer();
   }
 
   function closeHostDrawer() {
     editingDeckId = null;
+    lastDrawerRenderSig = "";
+    lastDrawerTabKey = "";
     const backdrop = document.getElementById("tlHostDrawerBackdrop");
     if (backdrop) backdrop.classList.add("hidden");
   }
 
+  function computeHostDrawerSignature() {
+    if (!gameEngine || !audioController) return "";
+    const st = gameEngine.state;
+    const aud = audioController.state;
+    const base = `${hostStatus.roomCode || ""}|${activeDrawerTab}|${editingDeckId || ""}`;
+    if (activeDrawerTab === "stage") {
+      const playersSig = st.players.map((p) => `${p.id}:${p.timeline.length}:${p.bonusPoints}`).join(",");
+      const guardLocked = st.phase === "TURN_REVEALED" && performance.now() < revealGuardUntilMs ? "1" : "0";
+      return `${base}|${st.phase}|${st.settings.gameMode}|${st.activeDeckId}|${st.remainingSongsInDeck}|${aud.status}|${aud.autoplayBlocked ? 1 : 0}|${guardLocked}|${playersSig}`;
+    }
+    if (activeDrawerTab === "playlists") {
+      const impSig = `${importState.isImporting ? 1 : 0}:${importState.processed}:${importState.total}:${importState.stage}:${importState.error || ""}:${importState.success || ""}`;
+      const decksSig = allDecks.map((d) => `${d.id}:${d.songs.length}`).join(",");
+      return `${base}|${st.activeDeckId}|${activeImportTab}|${impSig}|${decksSig}`;
+    }
+    // Settings tab: ignore timer ticks & audio ticks completely!
+    return `${base}|${st.totalSongsInDeck}|${JSON.stringify(st.settings)}`;
+  }
+
   function renderHostDrawerIfOpen() {
     const backdrop = document.getElementById("tlHostDrawerBackdrop");
-    if (backdrop && !backdrop.classList.contains("hidden")) {
-      renderHostDrawer();
+    if (!backdrop || backdrop.classList.contains("hidden")) return;
+    const nextSig = computeHostDrawerSignature();
+    if (nextSig === lastDrawerRenderSig) return;
+    // Never yank focus away while user is typing a playlist URL / CSV or editing a year
+    const activeEl = document.activeElement;
+    if (
+      activeEl &&
+      backdrop.contains(activeEl) &&
+      (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA") &&
+      !importState.isImporting
+    ) {
+      return;
     }
+    renderHostDrawer();
   }
 
   function renderHostDrawer() {
     const backdrop = document.getElementById("tlHostDrawerBackdrop");
     if (!backdrop || !gameEngine) return;
+
+    const currentTabKey = `${activeDrawerTab}|${editingDeckId || ""}`;
+    const prevBody = backdrop.querySelector(".tl-drawer-body");
+    const prevScrollTop = (prevBody && currentTabKey === lastDrawerTabKey) ? prevBody.scrollTop : 0;
+
+    lastDrawerRenderSig = computeHostDrawerSignature();
+    lastDrawerTabKey = currentTabKey;
     backdrop.innerHTML = "";
 
     const tabs = el("div", { className: "tl-drawer-tabs" }, [
@@ -637,6 +679,10 @@
       body
     ]);
     backdrop.appendChild(sheet);
+
+    if (prevScrollTop > 0) {
+      body.scrollTop = prevScrollTop;
+    }
   }
 
   function renderStageTab(container) {
